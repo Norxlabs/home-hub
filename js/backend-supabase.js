@@ -5,7 +5,7 @@ const sbApi={
   const q=t=>sb.from(t).select('*'),R=await Promise.all([q('events'),q('chores'),q('lists').order('created_at'),q('list_items').order('created_at'),q('recipes'),q('notes').order('created_at',{ascending:false}).limit(30),q('profiles'),sb.from('google_accounts').select('id,email,last_sync,last_error,can_push'),q('google_calendars').order('name')]);
   R.forEach(chk);const [ev,ch,ls,it,rc,nt,pr,ga,gc]=R.map(r=>r.data),t=x=>Date.parse(x.updated_at||x.created_at)||0;
   PROF=pr;ME=pr.find(p=>p.id===SESSION.user.id)||{id:SESSION.user.id,name:'Me'};SEEN=Date.parse(ME.last_seen)||0;
-  S.events=ev.map(e=>({id:e.id,title:e.title,date:e.date,time:e.time||'',ts:t(e),by:e.updated_by,src:e.source,own:e.owner_id,editable:e.editable}));
+  S.events=ev.map(e=>({id:e.id,title:e.title,date:e.date,time:e.time||'',ts:t(e),by:e.updated_by,src:e.source,own:e.owner_id,editable:e.editable,multi:String(e.ext_id||'').includes(':')}));
   S.chores=ch.map(c=>({id:c.id,title:c.title,who:c.who||'',col:c.col,ts:t(c),by:c.updated_by}));
   S.lists=ls.map(l=>({id:l.id,name:l.name,items:it.filter(i=>i.list_id===l.id).map(i=>({id:i.id,text:i.text,done:i.done,ts:t(i),by:i.updated_by}))}));
   S.recipes=rc.map(r=>({id:r.id,title:r.title,ing:r.ing||[],steps:r.steps||[],url:r.url||'',img:r.img||'',time:r.time||0,src:r.src||'Mine',fav:r.fav,ts:Date.parse(r.created_at)||0,by:r.created_by}));
