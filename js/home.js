@@ -6,7 +6,7 @@ function news(){
  S.lists.forEach(l=>l.items.forEach(x=>!x.done&&fresh(x)&&N.push({ts:x.ts,i:'🛒',t:`${by(x.by)}${x.text} on ${l.name}`})));
  S.recipes.forEach(r=>fresh(r)&&r.src!=='Sample'&&N.push({ts:r.ts,i:'🍳',t:`${by(r.by)}${r.title}`}));
  return N.sort((a,b)=>b.ts-a.ts)}
-const evRow=(e,wd)=>`<button class="ev evb" style="--pc:${pcol(e.own||e.by)}" data-act="editEv" data-id="${e.id}">${esc(e.title)} <small>${wd?new Date(e.date+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · ':''}${fmtT(e.time)}${e.src==='google'?' · '+esc(nm(e.own)):''}</small></button>`;
+const evRow=(e,wd)=>`<button class="ev evb" style="--pc:${evCol(e)}" data-act="editEv" data-id="${e.id}">${esc(e.title)} <small>${wd?new Date(e.date+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · ':''}${fmtT(e.time)}</small></button>`;
 function cardToday(){
  const t=new Date(),days=[...Array(7)].map((_,i)=>{const d=addD(t,i);return{d,ev:S.events.filter(e=>e.date===ymd(d)).sort(byTime)}});
  const lab=(x,i)=>i===0?'Today':i===1?'Tomorrow':x.d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});

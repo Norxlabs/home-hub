@@ -1,6 +1,8 @@
 /* ===== Person colors and light/dark theme ===== */
 const pcol=id=>{const i=PROF.findIndex(p=>p.id===id);return i<0?'var(--acc)':PAL[i%PAL.length]};
 const pcolN=n=>{const i=people().indexOf(n);return i<0?'var(--acc)':PAL[i%PAL.length]};
+/* Events from the shared Google calendar use the neutral accent; events made in the hub use the creator's color. */
+const evCol=e=>e.src==='google'?'var(--acc)':pcol(e.by||e.own);
 const initial=n=>String(n||'?').trim().charAt(0).toUpperCase();
 function applyTheme(){
  let t='auto';try{t=localStorage.getItem('hubTheme')||'auto'}catch(e){}
