@@ -1,5 +1,15 @@
-/* ===== Data layer additions: approved people only, chore due dates and repeats, offline snapshot ===== */
+/* ===== Data layer additions: approved people only, chore due dates and repeats, events by date range, offline snapshot ===== */
 (function(){
+/* Events are loaded for a date window around today, widened when you browse further away. */
+UI.evLo=ymd(addD(new Date(),-90));UI.evHi=ymd(addD(new Date(),400));
+const mapEv=e=>({id:e.id,title:e.title,date:e.date,time:e.time||'',ts:Date.parse(e.updated_at||e.created_at)||0,by:e.updated_by,src:e.source,own:e.owner_id,editable:e.editable,multi:String(e.ext_id||'').includes(':')});
+async function fetchEvents(){
+ const out=[];
+ for(let f=0;f<20000;f+=1000){
+  const r=await sb.from('events').select('*').gte('date',UI.evLo).lte('date',UI.evHi).order('date').order('id').range(f,f+999);
+  chk(r);out.push(...r.data);if(r.data.length<1000)break}
+ return out}
+
 const _load=sbApi.load.bind(sbApi);
 sbApi.load=async function(){
  try{await _load()}catch(e){
@@ -13,6 +23,7 @@ sbApi.load=async function(){
  UI.stale=false;UI.offToast=false;
  PROF=PROF.filter(p=>p.approved!==false).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  ME=PROF.find(p=>p.id===SESSION.user.id)||ME;
+ S.events=(await fetchEvents()).map(mapEv);
  const r=await sb.from('chores').select('id,due,repeat_every');
  if(!r.error&&r.data){const m=new Map(r.data.map(x=>[x.id,x]));S.chores.forEach(c=>{const x=m.get(c.id);if(x){c.due=x.due||'';c.repeat=x.repeat_every||''}})}
  try{localStorage.setItem('hubSnap',JSON.stringify({uid:SESSION.user.id,S,PROF}))}catch(x){}};
