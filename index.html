@@ -6,6 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Home Hub"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#e9eff2"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Home Hub</title>
 <link rel="stylesheet" href="css/styles.css?v=20261224">
+<style>
+/* Phones: extra room under the status bar / Dynamic Island so the date at the top is not blurred. */
+@media(max-width:700px){#main{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
+</style>
 </head>
 <body>
 <nav id="rail">
@@ -14,7 +18,8 @@
   <button class="t" data-act="tab" data-t="cal"><span>📅</span>Calendar</button>
   <button class="t" data-act="tab" data-t="chores"><span>✅</span>Chores</button>
   <button class="t" data-act="tab" data-t="lists"><span>🛒</span>Lists</button>
-  <button class="t" data-act="tab" data-t="recipes"><span>🍳</span>Recipes</button>
+  <!-- Recipes tab is hidden for now. Delete the word 'hidden' on the next line to bring it back. -->
+  <button class="t" data-act="tab" data-t="recipes" hidden><span>🍳</span>Recipes</button>
   <button class="t" data-act="tab" data-t="weather"><span>🌤️</span>Weather</button>
   <button class="btn p" id="si" data-act="showlogin" hidden>Sign in</button>
   <div id="st"></div>
