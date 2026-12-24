@@ -1,9 +1,34 @@
-/* ===== Fixes loaded just before main.js: sign out, login form, weather location name ===== */
+/* ===== Fixes loaded just before main.js: loading indicators, sign out, login form, weather location name ===== */
 (function(){
+/* Loading indicators: a spinner on whichever button was tapped while it waits on the network. */
+const st=document.createElement('style');
+st.textContent='@keyframes hubspin{to{transform:rotate(360deg)}}'+
+ '.busy{pointer-events:none;cursor:progress}'+
+ '.btn.busy{opacity:.75}'+
+ '.btn.busy::after{content:"";display:inline-block;width:.95em;height:.95em;margin-left:.55em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hubspin .7s linear infinite;vertical-align:-.15em}'+
+ '[data-act].busy:not(.btn){opacity:.55}'+
+ '#lge.ld{color:var(--mut)!important}'+
+ '#lge.ld::before{content:"";display:inline-block;width:.95em;height:.95em;margin-right:.55em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hubspin .7s linear infinite;vertical-align:-.15em}';
+document.head.appendChild(st);
+let pending=0,cur=null,seen=false,clickAt=0,t1=0,t2=0;
+const clear=()=>{if(cur){cur.classList.remove('busy');cur=null}seen=false;clearTimeout(t1);clearTimeout(t2)};
+const _f=window.fetch.bind(window);
+window.fetch=function(){
+ pending++;
+ if(cur&&!seen&&Date.now()-clickAt<1500){seen=true;cur.classList.add('busy');clearTimeout(t1);t1=setTimeout(clear,20000)}
+ return _f.apply(null,arguments).finally(()=>{pending--;if(!pending&&cur&&seen){clearTimeout(t2);t2=setTimeout(()=>{if(!pending)clear()},300)}})};
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('button[data-act],button[type=submit]');
+ if(!b||b.classList.contains('busy'))return;
+ if(['close','tab','rback','showlogin','who','tm','tmx'].includes(b.dataset.act))return;
+ clear();cur=b;clickAt=Date.now();
+ if(b.dataset.act==='loc'){seen=true;b.classList.add('busy');t1=setTimeout(clear,12000)}
+ else t1=setTimeout(()=>{if(!seen)clear()},1500)},true);
+
 /* Sign out: clear this device's session, then reload so nothing stale stays on screen. */
 document.addEventListener('click',async e=>{
  const b=e.target.closest&&e.target.closest('[data-act=signout]');if(!b)return;
- e.stopImmediatePropagation();e.preventDefault();
+ e.stopImmediatePropagation();e.preventDefault();b.classList.add('busy');b.textContent='Signing out';
  try{await sb.auth.signOut({scope:'local'})}catch(x){}
  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k));localStorage.removeItem('hubSkip')}catch(x){}
  location.reload()},true);
@@ -11,7 +36,12 @@ document.addEventListener('click',async e=>{
 /* Login: a real form so Keeper and other password managers can fill and save it. */
 document.addEventListener('submit',e=>{if(e.target.id==='lgf'){e.preventDefault();signIn()}});
 const _si=signIn;let busy=false;
-signIn=async function(){if(busy)return;busy=true;try{await _si()}finally{busy=false}};
+signIn=async function(){
+ if(busy)return;busy=true;
+ const m=$('#lge'),b=$('#lgf button[type=submit]');m.classList.add('ld');b.classList.add('busy');
+ try{await _si();
+  if(m.textContent===''){m.textContent='Signing you in\u2026';const t0=Date.now();while(!$('#lg').hidden&&Date.now()-t0<15000)await new Promise(r=>setTimeout(r,200));m.textContent=''}}
+ finally{m.classList.remove('ld');b.classList.remove('busy');busy=false}};
 
 /* Weather: look up the place name for a device location. */
 async function nameLoc(){
