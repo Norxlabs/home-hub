@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Home Hub"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#e9eff2"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Home Hub</title>
+<style>
+:root{--bg:#e9eff2;--card:#fff;--ink:#1c2b36;--mut:#62767f;--line:#d3dee3;--acc:#0f8b8d;--hi:#e4572e;--sun:#f2a93b;--sh:0 1px 3px #1c2b3614}
+@media(prefers-color-scheme:dark){:root{--bg:#0f161b;--card:#19232a;--ink:#e8f0f3;--mut:#8ea1aa;--line:#2b3943;--acc:#2fb5b7;--hi:#ff7a52;--sun:#f5b84f;--sh:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font:18px/1.3 ui-rounded,"SF Pro Rounded",Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;overflow:hidden;user-select:none;touch-action:manipulation;height:100dvh;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+[hidden]{display:none!important}
+#rail{flex:none;overflow:auto;width:108px;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;padding:max(18px,env(safe-area-inset-top)) 8px 18px max(8px,env(safe-area-inset-left))}
+#clk{font-weight:700;font-size:22px;margin-bottom:10px}
+.t{width:84px;height:64px;flex:none;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;color:var(--mut)}
+.t span{font-size:28px}
+.t.on{background:var(--acc);color:#fff}
+#st{margin-top:auto;font-size:12px;color:var(--mut);text-align:center}
+#main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) 20px;gap:12px}
+.hd{display:flex;align-items:center;gap:10px}
+.hd h1{margin:0;font-size:32px;flex:1}
+.btn{min-height:54px;padding:0 20px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:600;white-space:nowrap}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sq{width:54px;padding:0;font-size:24px}
+.grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:auto repeat(6,minmax(0,1fr));gap:6px;min-height:0}
+.dow{text-align:center;color:var(--mut);font-size:14px;font-weight:600}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden;min-height:0}
+.day.off{opacity:.45}
+.day.today{border:2px solid var(--hi)}
+.day.today b{color:var(--hi)}
+.day i{font-style:normal;font-size:12px;background:color-mix(in srgb,var(--acc) 20%,transparent);border-left:3px solid var(--acc);border-radius:4px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day em{font-size:11px;color:var(--mut);font-style:normal}
+.cols{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;min-height:0}
+.col{background:color-mix(in srgb,var(--card) 55%,transparent);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.col h3{margin:0 0 2px;font-size:17px;color:var(--mut)}
+.card{background:var(--card);border-radius:14px;padding:12px;box-shadow:var(--sh);border:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.card div{flex:1;min-width:0}
+.mv{width:52px;height:52px;border-radius:14px;background:var(--bg);font-size:22px;flex:none}
+.chip{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;color:#1c2b36}
+.chip.big{font-size:18px;padding:12px 20px;margin:0;border:3px solid transparent}
+.chip.sel{border-color:var(--ink)}
+.tabs{display:flex;gap:8px;overflow-x:auto}
+.items{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.it{display:flex;align-items:center;gap:14px;min-height:64px;background:var(--card);border-radius:14px;padding:0 16px;border:1px solid var(--line);width:100%;text-align:left;flex:none}
+.ck{width:34px;height:34px;border-radius:50%;border:3px solid var(--acc);flex:none;display:grid;place-items:center;color:#fff}
+.it.done .ck{background:var(--acc)}
+.it.done span{text-decoration:line-through;color:var(--mut)}
+.add{display:flex;gap:10px}
+input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:0 16px;min-height:56px;width:100%;user-select:text}
+textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 16px;min-height:120px;width:100%;user-select:text;resize:vertical}
+.rg{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;overflow:auto;align-content:start}
+.home{flex:1;display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto minmax(0,1fr);gap:12px;min-height:0}
+.hc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0}
+#lg{align-items:center}
+#lg .sh{border-radius:26px}
+.agenda{display:none}
+.foot{display:none;justify-content:space-between;align-items:center;gap:8px;color:var(--mut)}
+.sh{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.cbar{display:flex;gap:8px;align-items:center;flex:none}
+.seg{display:flex;gap:6px}
+.seg .btn{min-height:46px;padding:0 16px}
+button.ev{display:block;width:100%;text-align:left}
+.wk{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;min-height:0}
+.wd{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
+.wd.today{border:2px solid var(--hi)}
+.wh{display:flex;flex-direction:column;align-items:center;min-height:56px}
+.wh b{font-size:24px}.wh small{color:var(--mut);font-weight:600}
+.wd.today .wh b{color:var(--hi)}
+.we{display:flex;flex-direction:column;gap:6px;min-width:0}
+.wd .ev{padding:6px 8px;font-size:14px}
+.dayv{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+.dr{display:flex;align-items:center;gap:16px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:14px;padding:14px 16px;min-height:64px;text-align:left;width:100%;flex:none}
+.dr b{min-width:90px;font-size:18px}.dr span{font-size:20px}
+.lnk{display:flex;align-items:center;text-decoration:none;color:inherit}
+.tmr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:none}
+#tm{margin-left:auto;font-size:26px;font-weight:700}
+.steps{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+.st{display:flex;gap:14px;align-items:flex-start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;width:100%;flex:none}
+.st .n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}
+.st .tx{font-size:clamp(20px,2.4vw,28px);line-height:1.35;user-select:text}
+.st.done{opacity:.5}.st.done .tx{text-decoration:line-through}.st.done .n{background:var(--mut)}
+.wxs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;min-height:0;width:100%;max-width:760px;margin:0 auto}
+.wxs>*{flex:none}
+.wxhead{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 2px}
+.wxhead b{font-size:76px;font-weight:300;line-height:1}
+.wxhead span{font-size:22px}.wxhead small{font-size:16px;color:var(--mut)}
+.hrs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.hrs>div{flex:none;min-width:58px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.hrs span{font-size:26px}.hrs em{font-style:normal;font-size:12px;color:#3b9cff;min-height:14px}.hrs b{font-size:18px}
+.wr{display:grid;grid-template-columns:64px 74px 44px 1fr 44px;align-items:center;gap:10px;padding:10px 0;text-align:left;width:100%}
+.wr+.wr{border-top:1px solid var(--line)}
+.wr .di{font-size:24px;display:flex;align-items:center;gap:4px}.wr .di em{font-style:normal;font-size:12px;color:#3b9cff}
+.wr .hi,.wr .lo{font-size:18px;text-align:right}.wr .lo{color:var(--mut)}
+.rb2{position:relative;height:6px;border-radius:3px;background:var(--line)}
+.rb2 i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#7ec8e3,#f2a93b)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tiles .hc b{font-size:28px;font-weight:600}
+.it.on .ck{background:var(--acc)}
+.cal{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.hc.wide{grid-column:1/-1}
+.hc h3{margin:0;color:var(--mut);font-size:16px}
+.wxn{display:flex;align-items:center;gap:14px}.wxn span{font-size:56px}.wxn b{font-size:48px}
+.wxd{display:flex;gap:10px}
+.wxd>div{flex:1;min-width:70px;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border-radius:14px;padding:8px}
+.wxd span{font-size:28px}
+.lab{color:var(--mut);font-weight:700;margin-top:4px}
+.chips{display:flex;gap:8px;overflow-x:auto;align-items:center;flex:none}
+.chips .btn{min-height:46px;padding:0 16px}
+.gap{flex:1}
+.rc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-height:200px;display:flex}
+.rb{display:flex;flex-direction:column;width:100%;text-align:left}
+.im{height:140px;background:var(--line) center/cover no-repeat;flex:none}
+.rt{padding:12px 14px;font-size:20px;font-weight:700;display:flex;flex-direction:column;gap:4px}
+.fv{position:absolute;top:8px;right:8px;width:52px;height:52px;border-radius:50%;background:#fffd;color:#e4572e;font-size:28px}
+.rc small{font-size:14px;color:var(--mut);font-weight:400}
+.cook{flex:1;display:grid;grid-template-columns:minmax(220px,32%) 1fr;gap:14px;min-height:0}
+.ings{overflow:auto;display:flex;flex-direction:column;gap:6px}
+.ings .it{min-height:56px;font-size:19px}
+.stp{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.stp .tx{flex:1;font-size:clamp(26px,3.6vw,44px);line-height:1.25;overflow:auto;user-select:text}
+.nav{display:flex;gap:10px}
+.nav .btn{flex:1;min-height:76px;font-size:26px}
+.ov{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sh{background:var(--card);width:min(640px,100%);border-radius:26px 26px 0 0;padding:24px;display:flex;flex-direction:column;gap:12px;max-height:92dvh;overflow:auto}
+.sh h2{margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.ev{padding:10px 14px;border-radius:12px;background:var(--bg)}
+.ev small{color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;z-index:20}
+.empty{color:var(--mut);padding:24px}
+@media(min-width:1000px){body{font-size:20px}#rail{width:124px}.t{width:100px;height:76px;font-size:15px}.t span{font-size:32px}}
+@media(min-width:701px) and (max-height:520px){#rail{padding:8px 6px;gap:4px}#clk,#st{display:none!important}.t{width:72px;height:54px;font-size:11px}.t span{font-size:20px}#main{padding-top:10px;padding-bottom:10px}.hd h1{font-size:24px}.day{display:grid;grid-template-columns:repeat(3,6px);justify-content:start;align-content:start;gap:2px 4px;padding:4px 8px}.day b{grid-column:1/-1;font-size:15px}.day i{font-size:0;width:6px;height:6px;padding:0;border:0;border-radius:50%;background:var(--acc)}.day em{display:none}}
+@media(max-width:700px){
+ body{flex-direction:column-reverse}
+ #rail{width:100%;height:calc(64px + env(safe-area-inset-bottom));flex-direction:row;justify-content:space-around;align-items:stretch;gap:0;padding:4px 6px env(safe-area-inset-bottom);border-right:0;border-top:1px solid var(--line);overflow:hidden}
+ #clk,#st,#so,#si,#cn,#gs{display:none!important}
+ .t{flex:1;width:auto;height:auto;border-radius:14px;font-size:11px;gap:2px}
+ .t span{font-size:22px}
+ #main{padding:max(10px,env(safe-area-inset-top)) 12px 8px;gap:10px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+ .hd{flex-wrap:wrap;gap:8px}
+ .hd h1{font-size:24px;flex:1 1 150px;min-width:0}
+ .btn{min-height:48px;padding:0 14px;font-size:16px}
+ .btn.sq{width:48px}
+ .grid{flex:none;grid-template-rows:auto repeat(6,50px);gap:4px}
+ .day{padding:4px 2px;display:grid;grid-template-columns:repeat(3,6px);justify-content:center;align-content:start;justify-items:center;gap:3px 4px;border-radius:10px}
+ .day b{grid-column:1/-1;font-size:15px}
+ .day i{font-size:0;width:6px;height:6px;padding:0;border:0;border-radius:50%;background:var(--acc)}
+ .day em{display:none}
+ .agenda{display:block;flex:none}
+ .cols{grid-template-columns:repeat(3,86%);overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;min-height:340px}
+ .col{scroll-snap-align:start}
+ .home{display:flex;flex-direction:column;flex:none}
+ .hc{overflow:visible;flex:none}
+ .wxd{overflow-x:auto}
+ .wxn span{font-size:44px}.wxn b{font-size:40px}
+ .rg{grid-template-columns:repeat(2,1fr);gap:10px;overflow:visible;flex:none}
+ .rg>.empty{grid-column:1/-1}
+ .im{height:96px}.rt{font-size:16px;padding:10px}
+ .cook{display:flex;flex-direction:column;overflow:visible;flex:none}
+ .stp{order:-1;min-height:62dvh;padding:16px}
+ .stp .tx{font-size:clamp(22px,6.2vw,30px)}
+ .ings{overflow:visible}
+ .items{min-height:200px}
+ .foot{display:flex}
+ #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+ .cbar{flex-wrap:wrap;gap:6px}
+ .seg{gap:4px}
+ .seg .btn,.cbar>.btn{min-height:44px;padding:0 10px;font-size:15px}
+ .cbar>.btn.sq{width:40px;padding:0}
+ .wk{grid-template-columns:1fr;flex:none}
+ .wd{display:grid;grid-template-columns:54px 1fr;overflow:visible}
+ .wxs{overflow:visible;flex:none;max-width:none}
+ .hrs>div{min-width:54px}
+ .wr{grid-template-columns:54px 66px 40px 1fr 40px;gap:8px}
+ .st .tx{font-size:19px}
+ .tmr .btn{min-height:44px;padding:0 12px}
+ .steps{overflow:visible}
+}
+</style>
+</head>
+<body>
+<nav id="rail">
+  <div id="clk"></div>
+  <button class="t" data-act="tab" data-t="home"><span>🏠</span>Home</button>
+  <button class="t" data-act="tab" data-t="cal"><span>📅</span>Calendar</button>
+  <button class="t" data-act="tab" data-t="chores"><span>✅</span>Chores</button>
+  <button class="t" data-act="tab" data-t="lists"><span>🛒</span>Lists</button>
+  <button class="t" data-act="tab" data-t="recipes"><span>🍳</span>Recipes</button>
+  <button class="t" data-act="tab" data-t="weather"><span>🌤️</span>Weather</button>
+  <button class="btn p" id="cn" data-act="connect" hidden>Connect Google</button>
+  <button class="btn p" id="si" data-act="showlogin" hidden>Sign in</button>
+  <div id="st"></div>
+  <button class="btn" id="gs" data-act="settings" hidden>⚙️ Settings</button>
+  <button class="btn" id="so" data-act="signout" hidden>Sign out</button>
+</nav>
+<main id="main"></main>
+<div id="ov"></div>
+<div id="lg" class="ov" hidden><div class="sh"><h2>Home Hub</h2><input id="em" type="email" placeholder="Email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="nmi" placeholder="Your name (only for a new account)" autocomplete="name"><small id="lge" style="color:var(--hi)"></small><button class="btn p" data-act="signin">Sign in</button><button class="btn" data-act="signup">Create account</button><button class="btn" data-act="skip">Use without an account for now</button><small id="ver" style="color:var(--mut)">Build 2026-12-22 · sign-in v2</small></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* ===== Config: paste your Google OAuth Web client ID to go live. Empty = demo mode. ===== */
+const CONFIG={CLIENT_ID:'',IMPORT_URL:'',WEATHER_DEMO:true,ALLOW_SIGNUP:false,ALLOW_DEMO:false,VAPID_PUBLIC:'BG6hb7bY9zr815wwtDKl2NW2YHd0Pk0FB1ND9GHKNT5GKMZGeWCkgLh7mJeT3j109FKrnf5nRpmEpierulFXucI',SUPABASE_URL:'https://himutblvibrjfigjmnzn.supabase.co',SUPABASE_KEY:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhpbXV0Ymx2aWJyamZpZ2ptbnpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3MzQ3NTQsImV4cCI6MjExMzMxMDc1NH0.F1P7Hwlz2GEdbnBdULttYobNR3HDgoSCbZMPyDr_JE8',LAT:null,LON:null,UNIT:'fahrenheit',PEOPLE:['Mom','Dad','Alex','Sam']};
+const COLS=['To Do','Doing','Done'],PAL=['#f4b183','#9dc3e6','#a9d18e','#ffd966','#c9a7eb'];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,uid=()=>Math.random().toString(36).slice(2);
+const people=()=>PROF.length?PROF.map(p=>p.name):CONFIG.PEOPLE;
+const hue=n=>PAL[Math.max(0,people().indexOf(n))%PAL.length];
+let S={events:[],chores:[],lists:[],recipes:[],notes:[]},UI={tab:'home',month:new Date(),list:null,online:false,recipe:null,step:0,got:{},q:'',sort:'new',src:'all',did:{},cur:new Date(),cv:'month'},pick='';
+let SESSION=null,sb=null,ME=null,PROF=[],rt=0,seenNotes=null,sbLive=false;
+
+/* ===== Demo backend (browser storage) ===== */
+const mock={ready:false,
+ async load(){if(this.ready)return;
+  try{const j=localStorage.getItem('hub');if(j){S=JSON.parse(j);S.recipes=S.recipes||[];this.ready=true;return}}catch(e){}
+  const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return ymd(x)};
+  S={events:[{id:'e1',title:'Soccer practice',date:d(1),time:'16:30',ts:Date.now()-72e5},{id:'e2',title:'Dentist',date:d(3),time:'09:00',ts:Date.now()-36e5},{id:'e3',title:'Game night',date:d(0),time:'19:00',ts:Date.now()-18e5},{id:'e4',title:'Trash day',date:d(2),time:'',ts:Date.now()-2592e5}],
+   chores:[{id:'c1',title:'Take out recycling',who:'Alex',col:0,ts:Date.now()-12e5},{id:'c2',title:'Vacuum living room',who:'Dad',col:1,ts:Date.now()-2592e5},{id:'c3',title:'Feed the dog',who:'Sam',col:2,ts:Date.now()-2592e5}],
+   lists:[{id:'l1',name:'Groceries',items:[{id:'i1',text:'Milk',done:false,ts:Date.now()-9e5},{id:'i2',text:'Eggs',done:false,ts:Date.now()-6e5},{id:'i3',text:'Bananas',done:true}]}],
+   recipes:[{id:'r1',title:'Pancakes',src:'Mine',ts:1,time:25,fav:false,ing:['1 1/2 cups flour','3 1/2 tsp baking powder','1 tbsp sugar','1 1/4 cups milk','1 egg','3 tbsp melted butter'],steps:['Whisk flour, baking powder, sugar and a pinch of salt in a large bowl.','Make a well in the middle. Pour in milk, egg and melted butter, then mix until just combined. Small lumps are fine.','Heat a lightly oiled pan over medium heat. Pour in about 1/4 cup of batter per pancake.','Cook until bubbles form and the edges look set, about 2 minutes. Flip and cook until golden.','Serve warm.']}]};
+  this.ready=true},
+ save(){try{localStorage.setItem('hub',JSON.stringify(S))}catch(e){}},
+ async addEvent(e){e.id=uid();e.ts=Date.now();S.events.push(e);this.save()},
+ async addChore(c){c.id=uid();c.col=0;c.ts=Date.now();S.chores.push(c);this.save()},
+ async moveChore(c,col){c.col=col;c.ts=Date.now();this.save()},
+ async addList(n){S.lists.push({id:uid(),name:n,items:[]});this.save()},
+ async addItem(l,t){l.items.push({id:uid(),text:t,done:false,ts:Date.now()});this.save()},
+ async toggleItem(l,i){i.done=!i.done;this.save()},
+ async addRecipe(r){r.id=uid();S.recipes.push(r);this.save()},
+ async updateRecipe(r){this.save()},
+ async updateEvent(e,f){Object.assign(e,f);e.ts=Date.now();this.save()},
+ async delEvent(e){S.events=S.events.filter(x=>x!==e);this.save()},
+ async renameList(l,n){l.name=n;this.save()},
+ async delList(l){S.lists=S.lists.filter(x=>x!==l);this.save()},
+ async delItem(l,i){l.items=l.items.filter(x=>x!==i);this.save()},
+ async delRecipe(r){S.recipes=S.recipes.filter(x=>x!==r);this.save()}};
+
+/* ===== Google backend: Calendar + Tasks (lists live in Tasks, since Keep has no personal-account API) ===== */
+const T='https://tasks.googleapis.com/tasks/v1/',C='https://www.googleapis.com/calendar/v3/calendars/primary/events';
+let tok=null,tc=null,TL={};
+async function g(url,o={}){
+ const r=await fetch(url,{method:o.method||'GET',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:o.body?JSON.stringify(o.body):undefined});
+ if(r.status===401){tok=null;UI.online=false;throw new Error('auth')}
+ if(!r.ok)throw new Error(r.status);return r.status===204?null:r.json()}
+const pack=r=>JSON.stringify({i:r.ing,s:r.steps,u:r.url||'',g:r.img||'',m:r.time||0,o:r.src||'Mine',t:r.ts||0,f:r.fav?1:0});
+const gApi={
+ async load(){
+  const y=UI.month.getFullYear(),m=UI.month.getMonth(),a=new Date(y,m-1,1),b=new Date(y,m+2,1);
+  const ev=await g(`${C}?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${a.toISOString()}&timeMax=${b.toISOString()}`);
+  S.events=(ev.items||[]).map(e=>({id:e.id,ts:Date.parse(e.created)||0,title:e.summary||'(no title)',date:(e.start.date||e.start.dateTime).slice(0,10),time:e.start.dateTime?e.start.dateTime.slice(11,16):''}));
+  let ls=(await g(T+'users/@me/lists?maxResults=100')).items||[];
+  for(const n of [...COLS.map(c=>'Chores: '+c),'List: Groceries','Recipes'])if(!ls.find(l=>l.title===n))ls.push(await g(T+'users/@me/lists',{method:'POST',body:{title:n}}));
+  const all=await Promise.all(ls.filter(l=>/^((Chores|List): |Recipes$)/.test(l.title)).map(async l=>({l,t:(await g(`${T}lists/${l.id}/tasks?showCompleted=true&showHidden=true&maxResults=100`)).items||[]})));
+  S.chores=[];S.lists=[];S.recipes=[];TL={};
+  for(const {l,t} of all){TL[l.title]=l.id;if(l.title==='Recipes'){S.recipes=t.map(k=>{let p={};try{p=JSON.parse(k.notes||'{}')}catch(e){}return{id:k.id,title:k.title,ing:p.i||[],steps:p.s||[],url:p.u||'',img:p.g||'',time:p.m||0,src:p.o||'Mine',ts:p.t||0,fav:!!p.f}});continue}
+   if(l.title.startsWith('Chores: ')){const col=COLS.indexOf(l.title.slice(8));t.forEach(k=>S.chores.push({id:k.id,title:k.title,who:k.notes||'',col,ts:Date.parse(k.updated)||0}))}
+   else S.lists.push({id:l.id,name:l.title.slice(6),items:t.map(k=>({id:k.id,text:k.title,done:k.status==='completed',ts:Date.parse(k.updated)||0}))})}},
+ async addEvent(e){const b={summary:e.title};
+  if(e.time){const s=new Date(`${e.date}T${e.time}`);b.start={dateTime:s.toISOString()};b.end={dateTime:new Date(s.getTime()+36e5).toISOString()}}
+  else{const n=new Date(e.date+'T12:00');n.setDate(n.getDate()+1);b.start={date:e.date};b.end={date:ymd(n)}}
+  await g(C,{method:'POST',body:b})},
+ async addChore(c){await g(`${T}lists/${TL['Chores: '+COLS[0]]}/tasks`,{method:'POST',body:{title:c.title,notes:c.who}})},
+ async moveChore(c,col){
+  await g(`${T}lists/${TL['Chores: '+COLS[c.col]]}/tasks/${c.id}`,{method:'DELETE'});
+  await g(`${T}lists/${TL['Chores: '+COLS[col]]}/tasks`,{method:'POST',body:{title:c.title,notes:c.who}})},
+ async addList(n){await g(T+'users/@me/lists',{method:'POST',body:{title:'List: '+n}})},
+ async addItem(l,t){await g(`${T}lists/${l.id}/tasks`,{method:'POST',body:{title:t}})},
+ async toggleItem(l,i){await g(`${T}lists/${l.id}/tasks/${i.id}`,{method:'PATCH',body:{status:i.done?'needsAction':'completed'}})},
+ async addRecipe(r){await g(`${T}lists/${TL['Recipes']}/tasks`,{method:'POST',body:{title:r.title,notes:pack(r)}})},
+ async updateRecipe(r){await g(`${T}lists/${TL['Recipes']}/tasks/${r.id}`,{method:'PATCH',body:{notes:pack(r)}})},
+ async delRecipe(r){await g(`${T}lists/${TL['Recipes']}/tasks/${r.id}`,{method:'DELETE'})},
+ async updateEvent(e,f){await this.addEvent({...e,...f});await this.delEvent(e)},
+ async delEvent(e){await g(`${C}/${e.id}`,{method:'DELETE'})},
+ async renameList(l,n){await g(`${T}users/@me/lists/${l.id}`,{method:'PATCH',body:{title:'List: '+n}})},
+ async delList(l){await g(`${T}users/@me/lists/${l.id}`,{method:'DELETE'})},
+ async delItem(l,i){await g(`${T}lists/${l.id}/tasks/${i.id}`,{method:'DELETE'})}};
+/* ===== Supabase backend: shared household data, logins, realtime ===== */
+const chk=r=>{if(r.error)throw new Error(/JWT/.test(r.error.message)?'auth':r.error.message)};
+const sbApi={
+ async load(){
+  const q=t=>sb.from(t).select('*'),R=await Promise.all([q('events'),q('chores'),q('lists').order('created_at'),q('list_items').order('created_at'),q('recipes'),q('notes').order('created_at',{ascending:false}).limit(30),q('profiles'),sb.from('google_accounts').select('id,email,last_sync,last_error,can_push'),q('google_calendars').order('name')]);
+  R.forEach(chk);const [ev,ch,ls,it,rc,nt,pr,ga,gc]=R.map(r=>r.data),t=x=>Date.parse(x.updated_at||x.created_at)||0;
+  PROF=pr;ME=pr.find(p=>p.id===SESSION.user.id)||{id:SESSION.user.id,name:'Me'};SEEN=Date.parse(ME.last_seen)||0;
+  S.events=ev.map(e=>({id:e.id,title:e.title,date:e.date,time:e.time||'',ts:t(e),by:e.updated_by,src:e.source,own:e.owner_id,editable:e.editable}));
+  S.chores=ch.map(c=>({id:c.id,title:c.title,who:c.who||'',col:c.col,ts:t(c),by:c.updated_by}));
+  S.lists=ls.map(l=>({id:l.id,name:l.name,items:it.filter(i=>i.list_id===l.id).map(i=>({id:i.id,text:i.text,done:i.done,ts:t(i),by:i.updated_by}))}));
+  S.recipes=rc.map(r=>({id:r.id,title:r.title,ing:r.ing||[],steps:r.steps||[],url:r.url||'',img:r.img||'',time:r.time||0,src:r.src||'Mine',fav:r.fav,ts:Date.parse(r.created_at)||0,by:r.created_by}));
+  S.notes=nt.map(n=>({id:n.id,from:n.from_user,to:n.to_user,body:n.body,ts:Date.parse(n.created_at)||0,read:!!n.read_at}));S.gAccounts=ga;S.gCals=gc},
+ async addEvent(e){chk(await sb.from('events').insert({title:e.title,date:e.date,time:e.time||''}))},
+ async addChore(c){chk(await sb.from('chores').insert({title:c.title,who:c.who||'',col:0}))},
+ async moveChore(c,col){chk(await sb.from('chores').update({col}).eq('id',c.id))},
+ async addList(n){chk(await sb.from('lists').insert({name:n}))},
+ async addItem(l,t){chk(await sb.from('list_items').insert({list_id:l.id,text:t}))},
+ async toggleItem(l,i){chk(await sb.from('list_items').update({done:!i.done}).eq('id',i.id))},
+ async addRecipe(r){chk(await sb.from('recipes').insert({title:r.title,ing:r.ing,steps:r.steps,src:r.src||'Mine',url:r.url||'',img:r.img||'',time:r.time||0,fav:!!r.fav}))},
+ async updateRecipe(r){chk(await sb.from('recipes').update({fav:!!r.fav}).eq('id',r.id))},
+ async delRecipe(r){chk(await sb.from('recipes').delete().eq('id',r.id))},
+ async sendNote(to,body){chk(await sb.from('notes').insert({to_user:to,body}))},
+ async readNote(n){chk(await sb.from('notes').update({read_at:new Date().toISOString()}).eq('id',n.id))},
+ async markSeen(){chk(await sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',ME.id))},
+ async gCall(path,body){const r=await fetch(CONFIG.SUPABASE_URL+'/functions/v1/google/'+path,{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token,apikey:CONFIG.SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Request failed'),{friendly:true});return j},
+ async gSync(){await this.gCall('sync')},
+ async gToggle(c){chk(await sb.from('google_calendars').update({enabled:!c.enabled}).eq('id',c.id))},
+ async gPick(c){const a=(S.gAccounts||[]).find(x=>x.id===c.account_id);const others=(S.gCals||[]).filter(x=>x.account_id===c.account_id&&x.id!==c.id&&(x.enabled||x.write_target));
+  for(const o of others)chk(await sb.from('google_calendars').update({enabled:false,write_target:false}).eq('id',o.id));
+  if(c.enabled)chk(await sb.from('google_calendars').update({enabled:false,write_target:false}).eq('id',c.id));
+  else chk(await sb.from('google_calendars').update({enabled:true,write_target:!!(c.can_write&&a&&a.can_push)}).eq('id',c.id))},
+ async gSend(c){const others=(S.gCals||[]).filter(x=>x.account_id===c.account_id&&x.write_target&&x.id!==c.id);for(const o of others)chk(await sb.from('google_calendars').update({write_target:false}).eq('id',o.id));chk(await sb.from('google_calendars').update({write_target:!c.write_target}).eq('id',c.id))},
+ async gDisconnect(id){await this.gCall('disconnect',{account_id:id})},
+ async updateEvent(e,f){if(e.src==='google'){await this.gCall('update-event',{event_id:e.id,title:f.title,date:f.date,time:f.time||''});return}chk(await sb.from('events').update({title:f.title,date:f.date,time:f.time||''}).eq('id',e.id))},
+ async delEvent(e){if(e.src==='google'){await this.gCall('delete-event',{event_id:e.id});return}chk(await sb.from('events').delete().eq('id',e.id))},
+ async renameList(l,n){chk(await sb.from('lists').update({name:n}).eq('id',l.id))},
+ async delList(l){chk(await sb.from('lists').delete().eq('id',l.id))},
+ async delItem(l,i){chk(await sb.from('list_items').delete().eq('id',i.id))}};
+async function startSb(){
+ if(!SESSION){let k=0;try{k=localStorage.getItem('hubSkip')}catch(e){}if(k&&CONFIG.ALLOW_DEMO){$('#lg').hidden=true;api=mock;UI.online=false;await sync();return}$('#lg').hidden=false;return}
+ $('#lg').hidden=true;api=sbApi;UI.online=true;await sync();pushSync();showNews();
+ if(!sbLive){sbLive=true;sb.channel('hub').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(rt);rt=setTimeout(sync,300)}).subscribe()}}
+function initSb(){
+ sb=supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_KEY);
+ if(!CONFIG.ALLOW_SIGNUP){$('#nmi').hidden=true;$('[data-act=signup]').hidden=true}
+ if(!CONFIG.ALLOW_DEMO)$('[data-act=skip]').hidden=true
+ sb.auth.onAuthStateChange((ev,s)=>{
+  const was=!!SESSION;SESSION=s;
+  if(ev==='INITIAL_SESSION'||(ev==='SIGNED_IN'&&!was))setTimeout(startSb,0);
+  else if(ev==='SIGNED_OUT'){api=mock;UI.online=false;ME=null;PROF=[];seenNotes=null;mock.ready=false;try{localStorage.removeItem('hubSkip')}catch(e){}S={events:[],chores:[],lists:[],recipes:[],notes:[]};$('#lg').hidden=false;render()}})}
+async function signUp(){
+ const n=$('#nmi').value.trim(),r=await sb.auth.signUp({email:$('#em').value.trim(),password:$('#pw').value,options:{data:n?{name:n}:{},emailRedirectTo:location.origin+location.pathname}});
+ $('#lge').textContent=r.error?r.error.message:(r.data.session?'':'Account created. Check your email to confirm it, then sign in.')}
+async function signIn(){
+ const m=$('#lge');m.textContent='Signing in…';
+ try{const r=await sb.auth.signInWithPassword({email:$('#em').value.trim().toLowerCase(),password:$('#pw').value});
+  m.textContent=r.error?(r.error.message+(r.error.status?' ('+r.error.status+')':'')):''}
+ catch(e){m.textContent='Could not reach the sign-in service: '+(e.message||e)}}
+let SEEN=(()=>{try{return +localStorage.getItem('hubSeen')||Date.now()-864e5}catch(e){return Date.now()-864e5}})();
+let api=mock;
+
+function connect(){
+ const init=()=>{tc=tc||google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID,
+  scope:'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/tasks',
+  callback:r=>{if(r.access_token){tok=r.access_token;UI.online=true;api=gApi;sync();setTimeout(()=>tc.requestAccessToken({prompt:''}),(r.expires_in-120)*1000)}}});
+  tc.requestAccessToken({prompt:tok?'':'consent'})};
+ if(window.google&&google.accounts)init();
+ else{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=init;document.head.appendChild(s)}}
+
+/* ===== Views ===== */
+const head=(t,btn)=>`<div class="hd"><h1>${t}</h1>${btn}</div>`;
+/* ===== Home: weather, coming up, what's new ===== */
+const WX=c=>c===0?['☀️','Clear']:c<3?['🌤️','Partly cloudy']:c===3?['☁️','Cloudy']:c<50?['🌫️','Fog']:c<60?['🌦️','Drizzle']:c<70?['🌧️','Rain']:c<80?['❄️','Snow']:c<85?['🌧️','Showers']:c<90?['❄️','Snow showers']:['⛈️','Thunderstorms'];
+let W=null;
+const deg=n=>Math.round(n)+'°',ico=(c,h)=>c<=1&&(h<6||h>=18)?'🌙':WX(c)[0],hr=d=>d.toLocaleTimeString([],{hour:'numeric'}).replace(/\s/g,'').toLowerCase();
+const getLoc=()=>{if(CONFIG.LAT!=null)return{lat:CONFIG.LAT,lon:CONFIG.LON};try{return JSON.parse(localStorage.getItem('hubLoc'))}catch(e){return null}};
+function demoWx(){
+ const n=new Date(),codes=[2,0,61,3,63,1,71],his=[48,52,44,41,46,55,36],los=[36,38,35,30,37,40,26],pops=[10,0,70,20,85,5,60],wind=[8,6,14,10,18,7,12],uv=[1,2,1,1,1,3,1],hourly=[],daily=[];
+ for(let d=0;d<7;d++){
+  const day=new Date(n.getFullYear(),n.getMonth(),n.getDate()+d),k=ymd(day);
+  daily.push({date:k,code:codes[d],hi:his[d],lo:los[d],pop:pops[d],sunrise:k+'T07:12',sunset:k+'T16:38',uv:uv[d],wind:wind[d]});
+  for(let h=0;h<24;h++){const f=Math.sin((h-9)/24*2*Math.PI)*.5+.5;hourly.push({t:new Date(day.getFullYear(),day.getMonth(),day.getDate(),h).getTime(),temp:los[d]+(his[d]-los[d])*f,code:codes[d],pop:Math.max(0,Math.round(pops[d]*(.6+.4*Math.sin(h/3))))})}}
+ const cur=hourly[n.getHours()];
+ return{current:{temp:cur.temp,feels:cur.temp-4,code:codes[0],humidity:64,wind:8},hourly,daily}}
+function normWx(j){
+ const H=j.hourly,D=j.daily,c=j.current;
+ return{current:{temp:c.temperature_2m,feels:c.apparent_temperature,code:c.weather_code,humidity:c.relative_humidity_2m,wind:c.wind_speed_10m},
+  hourly:H.time.map((t,i)=>({t:new Date(t).getTime(),temp:H.temperature_2m[i],code:H.weather_code[i],pop:H.precipitation_probability[i]||0})),
+  daily:D.time.map((d,i)=>({date:d,code:D.weather_code[i],hi:D.temperature_2m_max[i],lo:D.temperature_2m_min[i],pop:D.precipitation_probability_max[i]||0,sunrise:D.sunrise[i],sunset:D.sunset[i],uv:D.uv_index_max[i],wind:D.wind_speed_10m_max[i]}))}}
+async function loadWx(){
+ if(CONFIG.WEATHER_DEMO)W=demoWx();
+ else{const L=getLoc();if(!L)return;
+  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,wind_speed_10m_max&temperature_unit=${CONFIG.UNIT}&wind_speed_unit=mph&timezone=auto&forecast_days=7`);W=normWx(await r.json())}catch(e){}}
+ if((UI.tab==='home'||UI.tab==='weather')&&!$('#ov .ov'))render()}
+function useLoc(){navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{try{localStorage.setItem('hubLoc',JSON.stringify({lat:+p.coords.latitude.toFixed(2),lon:+p.coords.longitude.toFixed(2)}))}catch(e){}loadWx()},()=>toast('Could not get your location'),{timeout:10000}):toast('Location is not available here')}
+const hrCell=(x,lab)=>{const d=new Date(x.t);return `<div><small>${lab||hr(d)}</small><span>${ico(x.code,d.getHours())}</span><em>${x.pop>=20?x.pop+'%':'&nbsp;'}</em><b>${deg(x.temp)}</b></div>`};
+function viewWeather(){
+ if(!W)return `<div class="wxs">${getLoc()?'<div class="empty">Loading…</div>':'<div class="hc"><div><button class="btn p" data-act="loc">Use my location</button></div></div>'}</div>`;
+ const c=W.current,d0=W.daily[0],w=WX(c.code),now=Date.now(),hrs=W.hourly.filter(x=>x.t>now-36e5).slice(0,24);
+ const mn=Math.min(...W.daily.map(d=>d.lo)),mx=Math.max(...W.daily.map(d=>d.hi)),sp=(mx-mn)||1;
+ return `<div class="wxs"><div class="wxhead"><small>${CONFIG.WEATHER_DEMO?'My Location · sample data':'My Location'}</small><b>${deg(c.temp)}</b><span>${w[0]} ${w[1]}</span><small>H:${deg(d0.hi)}  L:${deg(d0.lo)}</small></div>
+ <div class="hc"><h3>Hourly forecast</h3><div class="hrs">${hrs.map((x,i)=>hrCell(x,i?'':'Now')).join('')}</div></div>
+ <div class="hc"><h3>7-day forecast</h3>${W.daily.map((d,i)=>`<button class="wr" data-act="wday" data-id="${i}"><span class="dn">${i?new Date(d.date+'T12:00').toLocaleDateString(undefined,{weekday:'short'}):'Today'}</span><span class="di">${WX(d.code)[0]}${d.pop>=30?`<em>${d.pop}%</em>`:''}</span><span class="lo">${deg(d.lo)}</span><span class="rb2"><i style="left:${(d.lo-mn)/sp*100}%;width:${Math.max(8,(d.hi-d.lo)/sp*100)}%"></i></span><span class="hi">${deg(d.hi)}</span></button>`).join('')}</div>
+ <div class="tiles"><div class="hc"><h3>Feels like</h3><b>${deg(c.feels)}</b></div><div class="hc"><h3>Humidity</h3><b>${Math.round(c.humidity)}%</b></div><div class="hc"><h3>Wind</h3><b>${Math.round(c.wind)} mph</b></div></div></div>`}
+function sheetDay(i){
+ const d=W.daily[i],hrs=W.hourly.filter(x=>ymd(new Date(x.t))===d.date),t=x=>x?fmtT(x.slice(11,16)):'—',w=WX(d.code);
+ sheet(`<h2>${new Date(d.date+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h2>
+ <div class="wxn"><span>${w[0]}</span><b>${deg(d.hi)}</b><small>${w[1]}<br>Low ${deg(d.lo)}</small></div>
+ <div class="hrs">${hrs.map(x=>hrCell(x)).join('')}</div>
+ <div class="tiles"><div class="hc"><h3>Chance of rain</h3><b>${d.pop}%</b></div><div class="hc"><h3>Wind</h3><b>${Math.round(d.wind)} mph</b></div><div class="hc"><h3>UV index</h3><b>${Math.round(d.uv)}</b></div><div class="hc"><h3>Sunrise</h3><b>${t(d.sunrise)}</b></div><div class="hc"><h3>Sunset</h3><b>${t(d.sunset)}</b></div></div>
+ <button class="btn p" data-act="close">Done</button>`)}
+const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<60?m+'m ago':m<1440?Math.round(m/60)+'h ago':Math.round(m/1440)+'d ago'};
+const nm=id=>(PROF.find(p=>p.id===id)||{}).name||'Someone';
+function news(){
+ const N=[],by=id=>ME&&id?nm(id)+': ':'',fresh=x=>x.ts>SEEN&&x.by!==(ME&&ME.id);
+ S.events.forEach(e=>fresh(e)&&N.push({ts:e.ts,i:'📅',t:`${by(e.by)}${e.title} · ${new Date(e.date+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}`}));
+ S.chores.forEach(c=>fresh(c)&&N.push({ts:c.ts,i:'✅',t:`${by(c.by)}${c.title}${c.who?' ('+c.who+')':''} → ${COLS[c.col]}`}));
+ S.lists.forEach(l=>l.items.forEach(x=>!x.done&&fresh(x)&&N.push({ts:x.ts,i:'🛒',t:`${by(x.by)}${x.text} on ${l.name}`})));
+ S.recipes.forEach(r=>fresh(r)&&r.src!=='Sample'&&N.push({ts:r.ts,i:'🍳',t:`${by(r.by)}${r.title}`}));
+ return N.sort((a,b)=>b.ts-a.ts)}
+const fmtT=t=>t?new Date('2000-01-01T'+t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'All day';
+const byTime=(a,b)=>a.time.localeCompare(b.time);
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const evRow=(e,wd)=>`<button class="ev evb" data-act="editEv" data-id="${e.id}">${esc(e.title)} <small>${wd?new Date(e.date+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · ':''}${fmtT(e.time)}${e.src==='google'?' · '+esc(nm(e.own)):''}</small></button>`;
+function cardWx(){
+ if(!W)return `<div class="hc wide"><h3>Weather</h3>${getLoc()?'<div class="empty">Loading…</div>':'<div><button class="btn p" data-act="loc">Use my location</button></div>'}</div>`;
+ const c=W.current,w=WX(c.code),d0=W.daily[0];
+ return `<div class="hc wide" data-act="tab" data-t="weather"><h3>Weather</h3><div class="wxn"><span>${w[0]}</span><b>${deg(c.temp)}</b><small>${w[1]}<br>H:${deg(d0.hi)} L:${deg(d0.lo)}</small></div><div class="wxd">${W.daily.slice(0,5).map((d,i)=>`<div><small>${i?new Date(d.date+'T12:00').toLocaleDateString(undefined,{weekday:'short'}):'Today'}</small><span>${WX(d.code)[0]}</span><small>${deg(d.hi)} / ${deg(d.lo)}</small></div>`).join('')}</div></div>`}
+function cardToday(){
+ const t=new Date(),days=[...Array(7)].map((_,i)=>{const d=addD(t,i);return{d,ev:S.events.filter(e=>e.date===ymd(d)).sort(byTime)}});
+ const lab=(x,i)=>i===0?'Today':i===1?'Tomorrow':x.d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+ const any=days.some(x=>x.ev.length);
+ const body=any?days.map((x,i)=>x.ev.length||i===0?`<small class="lab">${lab(x,i)}</small>`+(x.ev.map(e=>evRow(e)).join('')||'<div class="empty" style="padding:6px 0">Nothing scheduled</div>'):'').join(''):'<div class="empty" style="padding:6px 0">Nothing scheduled this week</div>';
+ return `<div class="hc"><div class="row" style="align-items:center"><h3 style="flex:1">This week</h3><button class="btn" data-act="tab" data-t="cal">Calendar</button></div>${body}</div>`}
+function cardNew(){
+ const N=news();
+ return `<div class="hc"><div class="row" style="align-items:center"><h3 style="flex:1">What’s new${N.length?` (${N.length})`:''}</h3>${N.length?'<button class="btn" data-act="seen">Mark seen</button>':''}</div>${N.slice(0,8).map(n=>`<div class="ev">${n.i} ${esc(n.t)} <small>${ago(n.ts)}</small></div>`).join('')||'<div class="empty" style="padding:6px 0">You’re all caught up</div>'}${N.length>8?`<small>+${N.length-8} more</small>`:''}</div>`}
+/* ===== Push notifications (Web Push) ===== */
+const b64u=t=>{const r=atob((t+'='.repeat((4-t.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let PUSH=null;
+const subArgs=()=>{const j=PUSH.toJSON();return{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth}};
+async function pushSync(){try{if(PUSH&&sb&&ME&&Notification.permission==='granted')await sb.rpc('register_push',subArgs())}catch(e){}}
+async function pushInit(){
+ if(!('serviceWorker' in navigator))return;
+ try{const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;PUSH=await reg.pushManager.getSubscription();pushSync()}catch(e){}
+ if(UI.tab==='home')render()}
+async function pushOn(){
+ if(!pushOK())return toast('This browser can’t receive notifications');
+ try{
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){render();return toast('Notifications are blocked. Allow them in Settings.')}
+  const reg=await navigator.serviceWorker.ready;
+  PUSH=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CONFIG.VAPID_PUBLIC)});
+  const r=await sb.rpc('register_push',subArgs());if(r.error)throw r.error;
+  toast('Notifications are on for this device')
+ }catch(e){toast('Could not turn on notifications')}
+ render()}
+async function pushOff(){
+ try{if(PUSH){const ep=PUSH.endpoint;await PUSH.unsubscribe();PUSH=null;await sb.rpc('unregister_push',{p_endpoint:ep})}}catch(e){}
+ render()}
+function cardPush(){
+ if(!ME)return '';
+ let msg,btn='';
+ if(isIOS&&!standalone())msg='To get notifications on this iPhone or iPad: tap Share, choose “Add to Home Screen”, then open Home Hub from your Home Screen.';
+ else if(!pushOK())msg='This browser can’t receive notifications.';
+ else if(PUSH&&Notification.permission==='granted'){msg='Notifications are on for this device.';btn='<button class="btn" data-act="pushoff">Turn off</button>'}
+ else if(Notification.permission==='denied')msg='Notifications are blocked for this site. Allow them in Settings, then come back.';
+ else{msg='Get a notification when your partner sends a note, adds an event or gives you a chore.';btn='<button class="btn p" data-act="pushon">Turn on notifications</button>'}
+ return `<div class="hc wide"><h3>Notifications</h3><div class="row" style="align-items:center"><span style="flex:1;min-width:200px">${msg}</span>${btn}</div></div>`}
+function cardNotes(){
+ if(!ME)return '';
+ const o=PROF.find(p=>p.id!==ME.id),mine=(S.notes||[]).filter(n=>n.to===ME.id&&!n.read);
+ return `<div class="hc wide"><h3>Notes</h3>${mine.map(n=>`<div class="ev">💬 <b>${esc(nm(n.from))}</b>: ${esc(n.body)} <small>${ago(n.ts)}</small> <button class="btn" data-act="noteok" data-id="${n.id}">Got it</button></div>`).join('')}${o?`<div class="add"><input id="nn" placeholder="Send ${esc(o.name)} a note"><button class="btn p" data-act="sendNote">Send</button></div>`:'<small>Your partner has not signed in yet.</small>'}</div>`}
+function showNews(){
+ const N=news();if(!N.length)return;
+ sheet(`<h2>Since you were last here</h2>${N.slice(0,12).map(n=>`<div class="ev">${n.i} ${esc(n.t)} <small>${ago(n.ts)}</small></div>`).join('')}<div class="row"><button class="btn p" data-act="seen">Got it</button><button class="btn" data-act="close">Later</button></div>`)}
+function noteToast(){
+ if(!ME)return;const u=(S.notes||[]).filter(n=>n.to===ME.id&&!n.read);
+ if(seenNotes===null){seenNotes=new Set(u.map(n=>n.id));return}
+ u.forEach(n=>{if(!seenNotes.has(n.id)){seenNotes.add(n.id);toast(`Note from ${nm(n.from)}: ${n.body}`,9000)}})}
+function viewHome(){return `<div class="hd"><h1>${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h1></div><div class="home">${cardWx()}${cardToday()}${cardNew()}${cardNotes()}${cardPush()}${foot()}</div>`}
+function agendaHtml(){
+ const t=ymd(new Date()),L=S.events.filter(e=>e.date>=t).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,10);
+ return `<div class="agenda"><h3 class="lab" style="margin:4px 0">Coming up</h3>${L.map(e=>evRow(e,true)).join('')||'<div class="empty">Nothing coming up</div>'}</div>`}
+const foot=()=>`<div class="foot"><small>${UI.online?(ME?'Signed in as '+esc(ME.name):'Synced with Google'):'Demo data'}</small>${ME?'<button class="btn" data-act="settings">Settings</button><button class="btn" data-act="signout">Sign out</button>':(sb?'<button class="btn p" data-act="showlogin">Sign in</button>':'')}</div>`;
+const wkStart=d=>addD(d,-d.getDay());
+function setCur(d){UI.cur=d;UI.month=new Date(d.getFullYear(),d.getMonth(),1)}
+function calTitle(){
+ const c=UI.cur;
+ if(UI.cv==='day')return c.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+ if(UI.cv==='week'){const a=wkStart(c),b=addD(a,6),o={month:'short',day:'numeric'};return a.toLocaleDateString(undefined,o)+' – '+b.toLocaleDateString(undefined,a.getMonth()===b.getMonth()?{day:'numeric'}:o)+', '+b.getFullYear()}
+ return c.toLocaleDateString(undefined,{month:'long',year:'numeric'})}
+function viewMonth(){
+ const y=UI.cur.getFullYear(),m=UI.cur.getMonth(),start=new Date(y,m,1-new Date(y,m,1).getDay()),today=ymd(new Date());
+ let cells=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="dow">${d}</div>`).join('');
+ for(let i=0;i<42;i++){
+  const d=new Date(start);d.setDate(start.getDate()+i);const k=ymd(d),ev=S.events.filter(e=>e.date===k).sort(byTime);
+  cells+=`<button class="day${d.getMonth()!==m?' off':''}${k===today?' today':''}" data-act="day" data-d="${k}"><b>${d.getDate()}</b>${ev.slice(0,3).map(e=>`<i>${esc(e.title)}</i>`).join('')}${ev.length>3?`<em>+${ev.length-3} more</em>`:''}</button>`}
+ return `<div class="grid">${cells}</div>${agendaHtml()}`}
+function viewWeek(){
+ const a=wkStart(UI.cur),today=ymd(new Date());
+ return `<div class="wk">${[...Array(7)].map((_,i)=>{const d=addD(a,i),k=ymd(d),ev=S.events.filter(e=>e.date===k).sort(byTime);
+  return `<div class="wd${k===today?' today':''}"><button class="wh" data-act="day" data-d="${k}"><small>${d.toLocaleDateString(undefined,{weekday:'short'})}</small><b>${d.getDate()}</b></button><div class="we">${ev.map(e=>evRow(e)).join('')||'<div class="empty" style="padding:4px 0">Nothing</div>'}</div></div>`}).join('')}</div>`}
+function viewDay(){
+ const ev=S.events.filter(e=>e.date===ymd(UI.cur)).sort((a,b)=>(a.time?1:0)-(b.time?1:0)||byTime(a,b));
+ return `<div class="dayv">${ev.map(e=>`<button class="dr" data-act="editEv" data-id="${e.id}"><b>${fmtT(e.time)}</b><span>${esc(e.title)}${e.src==='google'?`<small style="color:var(--mut)"> · ${esc(nm(e.own))}</small>`:''}</span></button>`).join('')||'<div class="empty">Nothing scheduled. Tap “+ Event” to add something.</div>'}</div>`}
+function viewCal(){
+ const seg=[['day','Day'],['week','Week'],['month','Month']].map(([k,t])=>`<button class="btn${UI.cv===k?' p':''}" data-act="cv" data-id="${k}">${t}</button>`).join('');
+ return `<div class="hd"><h1>${esc(calTitle())}</h1><button class="btn p" data-act="addEv">+ Event</button></div>
+ <div class="cbar"><div class="seg">${seg}</div><span class="gap"></span><button class="btn sq" data-act="nav" data-n="-1">‹</button><button class="btn" data-act="today">Today</button><button class="btn sq" data-act="nav" data-n="1">›</button></div>`
+ +(UI.cv==='day'?viewDay():UI.cv==='week'?viewWeek():viewMonth())}
+async function gConnect(){
+ try{const j=await sbApi.gCall('connect',{tz:Intl.DateTimeFormat().resolvedOptions().timeZone});if(j.url)location.href=j.url}
+ catch(e){toast(e.message==='not_configured'?'Google is not set up yet. See the README.':'Could not start the Google connection')}}
+function viewSettings(){
+ const back='<button class="btn sq" data-act="tab" data-t="home">‹</button>';
+ if(!ME)return `<div class="hd">${back}<h1>Settings</h1></div><div class="empty">Sign in to manage settings.</div>`;
+ const accts=S.gAccounts||[],cals=S.gCals||[];
+ const ag=accts.map(a=>`<div class="hc"><div class="row" style="align-items:center"><b style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(a.email)}</b><button class="btn" data-act="gDisc" data-id="${a.id}">Disconnect</button></div><small style="color:var(--mut)">${a.last_error?'Needs attention: '+esc(a.last_error):(a.last_sync?'Synced '+ago(Date.parse(a.last_sync)):'Not synced yet')}.</small>${a.can_push?'':'<small style="color:var(--hi)">This connection can read events but not send them. Reconnect to allow sending.</small><div><button class="btn" data-act="gConnect">Reconnect</button></div>'}${cals.some(c=>c.account_id===a.id&&c.enabled)?'':'<small style="color:var(--hi)">Pick your family calendar below. Nothing is shown here until you do.</small>'}${cals.filter(c=>c.account_id===a.id).map(c=>`<button class="it${c.enabled?' on':''}" data-act="gPick" data-id="${c.id}"><div class="ck">${c.enabled?'✓':''}</div><span>${esc(c.name)}${c.enabled?`<small style="display:block;color:var(--mut)">${c.write_target?'Shown here. New events you create are added to it.':'Shown here only (read-only, so new events stay in the hub).'}</small>`:''}</span></button>`).join('')}</div>`).join('');
+ return `<div class="hd">${back}<h1>Settings</h1></div><div class="wxs"><div class="hc"><h3>Google Calendar</h3><span>Only one of you needs to connect. Pick the Google calendar your family shares: its events show here for both of you, you can edit or move them here, and events you create here are added to it. It refreshes every 15 minutes.</span><div class="row"><button class="btn p" data-act="gConnect">Connect a Google account</button>${accts.length?'<button class="btn" data-act="gSync">Sync now</button>':''}</div></div>${ag}<div class="hc"><h3>Account</h3><span>Signed in as ${esc(ME.name)}</span><div class="row"><button class="btn" data-act="signout">Sign out</button></div></div></div>`}
+function viewChores(){
+ const col=i=>S.chores.filter(x=>x.col===i);
+ return head('Chores','<button class="btn p" data-act="addChore">+ Chore</button>')+`<div class="cols">${COLS.map((c,i)=>`<div class="col"><h3>${c} (${col(i).length})</h3>${col(i).map(x=>`<div class="card"><div>${esc(x.title)}<br>${x.who?`<span class="chip" style="background:${hue(x.who)}">${esc(x.who)}</span>`:''}</div>${i?`<button class="mv" data-act="mv" data-id="${x.id}" data-c="${i-1}">←</button>`:''}${i<2?`<button class="mv" data-act="mv" data-id="${x.id}" data-c="${i+1}">→</button>`:''}</div>`).join('')}</div>`).join('')}</div>`}
+function viewLists(){
+ const add='<button class="btn p" data-act="addList">+ List</button>';
+ if(!S.lists.length)return head('Lists',add)+'<div class="empty">No lists yet. Tap “+ List” to start one.</div>';
+ const l=S.lists.find(x=>x.id===UI.list)||S.lists[0];UI.list=l.id;
+ return head('Lists','<button class="btn" data-act="editList">Edit</button>'+add)+`<div class="tabs">${S.lists.map(x=>`<button class="btn${x===l?' p':''}" data-act="pick" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+ <div class="items">${l.items.slice().sort((a,b)=>a.done-b.done).map(i=>`<button class="it${i.done?' done':''}" data-act="tog" data-id="${i.id}"><div class="ck">${i.done?'✓':''}</div><span>${esc(i.text)}</span></button>`).join('')||'<div class="empty">Nothing here yet.</div>'}</div>
+ <div class="add"><input id="ni" placeholder="Add to ${esc(l.name)}" enterkeyhint="done"><button class="btn p" data-act="addItem">Add</button></div>`}
+const imgStyle=u=>/^https:\/\//.test(u||'')?`background-image:url('${esc(u.replace(/['"()\\\s]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase().padStart(2,'0')))}')`:'';
+const SAMPLES=[
+{title:'Sheet-Pan Lemon Chicken & Potatoes',time:50,ing:['4 bone-in chicken thighs','1 1/2 lb baby potatoes, halved','2 tbsp olive oil','1 lemon, sliced','3 cloves garlic, minced','1 tsp dried oregano','Salt and pepper'],steps:['Heat the oven to 425°F (220°C).','Toss the potatoes with half the oil, salt and pepper on a large sheet pan. Roast 10 minutes.','Rub the chicken with the remaining oil, garlic, oregano, salt and pepper.','Nestle the chicken and lemon slices among the potatoes. Roast 30 to 35 minutes, until the chicken reaches 165°F (74°C) and the skin is crisp.','Rest 5 minutes, then serve with the pan juices.']},
+{title:'Garlic Butter Pasta',time:20,ing:['12 oz spaghetti','4 tbsp butter','5 cloves garlic, sliced','1/2 tsp red pepper flakes','1/2 cup grated Parmesan','2 tbsp chopped parsley','Salt'],steps:['Boil the spaghetti in well-salted water until just tender. Save 1 cup of pasta water, then drain.','Melt the butter in a large pan over medium-low heat. Cook the garlic and pepper flakes about 2 minutes, until fragrant.','Add the pasta and 1/2 cup of the pasta water. Toss over the heat until glossy.','Stir in the Parmesan and parsley, adding more pasta water if needed. Serve right away.']},
+{title:'Weeknight Beef Chili',time:45,ing:['1 lb ground beef','1 onion, diced','3 cloves garlic, minced','2 tbsp chili powder','1 tsp cumin','1 can (28 oz) crushed tomatoes','1 can (15 oz) kidney beans, drained','1 cup beef broth','Salt'],steps:['Brown the beef in a large pot over medium-high heat, breaking it up. Drain the excess fat.','Add the onion and cook 5 minutes. Stir in the garlic, chili powder and cumin for 1 minute.','Add the tomatoes, beans and broth. Bring to a boil, then simmer 25 to 30 minutes, stirring now and then.','Season with salt and serve with your favorite toppings.']},
+{title:'Veggie Fried Rice',time:20,ing:['3 cups cooked rice, cold','2 tbsp neutral oil','2 eggs, beaten','1 cup frozen peas and carrots','3 green onions, sliced','2 cloves garlic, minced','3 tbsp soy sauce','1 tsp sesame oil'],steps:['Heat 1 tbsp oil in a large pan or wok over high heat. Scramble the eggs, then set them aside.','Add the remaining oil, the vegetables and the garlic. Stir-fry 2 minutes.','Add the rice and press it into the pan, letting it sizzle before stirring. Repeat for 3 to 4 minutes.','Stir in the soy sauce, eggs, green onions and sesame oil. Taste and adjust.']},
+{title:'Easy Beef Tacos',time:25,ing:['1 lb ground beef','2 tbsp taco seasoning','2/3 cup water','8 taco shells or small tortillas','Shredded lettuce','Diced tomatoes','Shredded cheese','Sour cream'],steps:['Brown the beef in a skillet over medium-high heat. Drain the fat.','Stir in the seasoning and water. Simmer 5 to 8 minutes, until thickened.','Warm the shells or tortillas.','Fill with beef and set out the toppings so everyone builds their own.']},
+{title:'Banana Bread',time:70,ing:['3 ripe bananas, mashed','1/3 cup melted butter','3/4 cup sugar','1 egg','1 tsp vanilla','1 tsp baking soda','Pinch of salt','1 1/2 cups flour'],steps:['Heat the oven to 350°F (175°C) and grease a loaf pan.','Mix the bananas and melted butter in a large bowl. Stir in the sugar, egg and vanilla.','Sprinkle the baking soda and salt over the batter, then stir in the flour until just combined.','Pour into the pan. Bake 55 to 60 minutes, until a toothpick comes out clean.','Cool in the pan 10 minutes, then turn out onto a rack.']},
+{title:'Creamy Tomato Soup',time:30,ing:['2 tbsp butter','1 onion, chopped','2 cloves garlic, minced','1 can (28 oz) whole tomatoes','2 cups vegetable broth','1/2 cup cream','1 tsp sugar','Salt and pepper'],steps:['Melt the butter in a pot over medium heat. Cook the onion until soft, about 5 minutes, then add the garlic for 1 minute.','Add the tomatoes, broth and sugar. Simmer 15 minutes.','Blend until smooth with an immersion blender, or carefully in batches in a blender.','Stir in the cream, season, and serve warm, for example with grilled cheese.']},
+{title:'Overnight Oats',time:5,ing:['1/2 cup rolled oats','1/2 cup milk','1/4 cup plain yogurt','1 tbsp maple syrup','1/2 cup berries'],steps:['Stir the oats, milk, yogurt and maple syrup together in a jar.','Cover and chill at least 4 hours or overnight.','Top with berries and eat cold, or warm it for a minute.']}
+].map(r=>({src:'Sample',url:'',img:'',fav:false,...r}));
+async function loadSamples(){
+ const have=new Set(S.recipes.map(x=>x.title));let n=0;
+ for(const r of SAMPLES){if(have.has(r.title))continue;await api.addRecipe({...r,ts:Date.now()-n});n++}}
+async function importLinks(b){
+ const ls=$('#f0').value.split(/\s+/).filter(x=>/^https?:\/\//.test(x));if(!ls.length)return toast('Paste at least one link');
+ let ok=0,bad=0,why='';
+ for(let i=0;i<ls.length;i++){
+  b.textContent=`Importing ${i+1}/${ls.length}…`;
+  try{const x=await (await fetch(CONFIG.IMPORT_URL+'?url='+encodeURIComponent(ls[i]))).json();
+   if(x.error)throw new Error(x.error);if(!x.title||!x.steps||!x.steps.length)throw new Error('No steps found on that page');
+   x.ts=Date.now();await api.addRecipe(x);ok++}
+  catch(e){bad++;why=e.message==='Failed to fetch'?'Importer not reachable':e.message}}
+ closeSheet();toast(`Imported ${ok}`+(bad?`, ${bad} failed: ${why}`:''));await sync()}
+function recipeBar(){
+ const srcs=[...new Set(S.recipes.map(x=>x.src||'Mine'))],F=[['all','All'],['fav','♥ Favorites'],...srcs.map(x=>[x,x])];
+ return `<input id="rq" placeholder="Search recipes or ingredients" value="${esc(UI.q)}"><div class="chips">${[['new','Newest'],['az','A–Z'],['time','Quickest']].map(([k,t])=>`<button class="btn${UI.sort===k?' p':''}" data-act="sort" data-id="${k}">${t}</button>`).join('')}<span class="gap"></span>${F.map(([k,t])=>`<button class="btn${UI.src===k?' p':''}" data-act="srcf" data-id="${esc(k)}">${esc(t)}</button>`).join('')}</div>`}
+function recipeGrid(){
+ const q=UI.q.toLowerCase();
+ const L=S.recipes.filter(x=>(UI.src==='all'||(UI.src==='fav'?x.fav:(x.src||'Mine')===UI.src))&&(!q||(x.title+' '+x.ing.join(' ')).toLowerCase().includes(q)));
+ L.sort(UI.sort==='az'?(a,b)=>a.title.localeCompare(b.title):UI.sort==='time'?(a,b)=>(a.time||9e9)-(b.time||9e9):(a,b)=>(b.ts||0)-(a.ts||0));
+ return L.map(x=>`<div class="rc"><button class="rb" data-act="rec" data-id="${x.id}"><div class="im" style="${imgStyle(x.img)}"></div><div class="rt">${esc(x.title)}<small>${esc(x.src||'Mine')}${x.time?' · '+x.time+' min':''}</small></div></button><button class="fv" data-act="fav" data-id="${x.id}">${x.fav?'♥':'♡'}</button></div>`).join('')||`<div class="empty">${S.recipes.length?'No matches.':'No recipes yet. Tap “Load samples” to try some, or “+ Recipe” to add your own.'}</div>`}
+function viewRecipes(){
+ const r=S.recipes.find(x=>x.id===UI.recipe);
+ if(!r)return head('Recipes',(S.recipes.length<4?'<button class="btn" data-act="samples">Load samples</button>':'')+'<button class="btn p" data-act="addRecipe">+ Recipe</button>')+recipeBar()+'<div class="rg" id="rg">'+recipeGrid()+'</div>';
+ const src=/^https:\/\//.test(r.url||'')?`<a class="btn lnk" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.src)} ↗</a>`:'';
+ return `<div class="hd"><button class="btn sq" data-act="rback">‹</button><h1>${esc(r.title)}</h1>${src}<button class="btn" data-act="toList">Ingredients to list</button><button class="btn" data-act="delRecipe">Delete</button></div>
+ <div class="tmr"><b>Timer</b>${[5,10,15,30].map(m=>`<button class="btn" data-act="tm" data-id="${m}">${m} min</button>`).join('')}<button class="btn" data-act="tmx">Clear</button><span id="tm"></span></div>
+ <div class="cook"><div class="ings"><h3 class="lab">Ingredients</h3>${r.ing.map((t,i)=>`<button class="it${UI.got[i]?' done':''}" data-act="ing" data-id="${i}"><div class="ck">${UI.got[i]?'✓':''}</div><span>${esc(t)}</span></button>`).join('')}</div>
+ <div class="steps"><h3 class="lab">Steps</h3>${r.steps.map((t,i)=>`<button class="st${UI.did[i]?' done':''}" data-act="did" data-id="${i}"><span class="n">${i+1}</span><span class="tx">${esc(t)}</span></button>`).join('')}</div></div>`}
+function render(){
+ document.querySelectorAll('.t').forEach(b=>b.classList.toggle('on',b.dataset.t===UI.tab));
+ $('#st').textContent=UI.online?(ME?'Signed in as '+ME.name:'Synced with Google'):'Demo data';$('#so').hidden=!ME;$('#gs').hidden=!ME;$('#si').hidden=!(sb&&!ME);
+ $('#cn').hidden=!CONFIG.CLIENT_ID||UI.online;
+ $('#main').innerHTML=UI.tab==='home'?viewHome():UI.tab==='settings'?viewSettings():UI.tab==='cal'?viewCal():UI.tab==='chores'?viewChores():UI.tab==='lists'?viewLists():UI.tab==='weather'?viewWeather():viewRecipes();tmTick()}
+
+/* ===== Sheets (add forms) ===== */
+const sheet=h=>{$('#ov').innerHTML=`<div class="ov"><div class="sh">${h}</div></div>`},closeSheet=()=>{$('#ov').innerHTML=''};
+function sheetEvent(k){
+ const gt=(S.gCals||[]).filter(c=>c.write_target);
+ sheet(`<h2>New event</h2><input id="f1" placeholder="Event title"><div class="row"><input id="f2" type="date" value="${k}" style="flex:1"><input id="f3" type="time" style="flex:1"></div>${gt.length?`<small style="color:var(--mut)">Also sent to Google Calendar: ${gt.map(c=>esc(c.name)).join(', ')}</small>`:''}
+ <div class="row"><button class="btn p" data-act="saveEv">Save event</button><button class="btn" data-act="close">Cancel</button></div>`)}
+function sheetEditEv(e){
+ if(e.src==='google'&&!e.editable)return sheet(`<h2>${esc(e.title)}</h2><div>${new Date(e.date+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · ${fmtT(e.time)}</div><small style="color:var(--mut)">From ${esc(nm(e.own))}’s Google Calendar. This one can’t be edited from the hub (it may be on a read-only calendar, span several days, or its account needs to reconnect). Change it in Google Calendar and it updates here within 15 minutes.</small><div class="row"><button class="btn p" data-act="close">Close</button></div>`);
+ sheet(`<h2>Edit event</h2><input id="f1" value="${esc(e.title)}"><div class="row"><input id="f2" type="date" value="${e.date}" style="flex:1"><input id="f3" type="time" value="${e.time||''}" style="flex:1"></div>
+ <div class="row"><button class="btn" data-act="mvDay" data-n="1">+1 day</button><button class="btn" data-act="mvDay" data-n="7">+1 week</button></div>${e.src==='google'?`<small style="color:var(--mut)">This event is in ${esc(nm(e.own))}’s Google Calendar. Changes are saved there too.</small>`:''}
+ <div class="row"><button class="btn p" data-act="saveEdit" data-id="${e.id}">Save</button><button class="btn" data-act="delEvAsk" data-id="${e.id}">Delete</button><button class="btn" data-act="close">Cancel</button></div>`)}
+function sheetConfirm(msg,act,id,label='Delete'){sheet(`<h2>${esc(msg)}</h2><div class="row"><button class="btn p" data-act="${act}" data-id="${id}">${esc(label)}</button><button class="btn" data-act="close">Keep it</button></div>`)}
+function sheetManage(l){
+ sheet(`<h2>Edit list</h2><div class="row"><input id="f1" value="${esc(l.name)}" style="flex:1;min-width:160px"><button class="btn p" data-act="renameList">Rename</button></div>
+ ${l.items.map(i=>`<div class="ev row" style="align-items:center"><span style="flex:1${i.done?';text-decoration:line-through;color:var(--mut)':''}">${esc(i.text)}</span><button class="btn sq" data-act="delItem" data-id="${i.id}">✕</button></div>`).join('')||'<div class="empty">No items.</div>'}
+ <div class="row"><button class="btn" data-act="clearDone">Clear checked</button><button class="btn" data-act="delListAsk">Delete list</button><button class="btn p" data-act="close">Done</button></div>`)}
+function sheetChore(){pick='';
+ sheet(`<h2>New chore</h2><input id="f1" placeholder="What needs doing?"><div class="row">${people().map(p=>`<button class="chip big" style="background:${hue(p)}" data-act="who" data-w="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+ <div class="row"><button class="btn p" data-act="saveChore">Save chore</button><button class="btn" data-act="close">Cancel</button></div>`)}
+function sheetList(){sheet(`<h2>New list</h2><input id="f1" placeholder="List name"><div class="row"><button class="btn p" data-act="saveList">Save list</button><button class="btn" data-act="close">Cancel</button></div>`)}
+function sheetRecipe(){sheet(`<h2>New recipe</h2>${CONFIG.IMPORT_URL?`<div class="row"><textarea id="f0" placeholder="Paste Half Baked Harvest or Magnolia links, one per line" style="flex:1;min-width:220px;min-height:90px"></textarea><button class="btn p" data-act="import">Import</button></div><small style="color:var(--mut)">Or type one in:</small>`:'<small style="color:var(--mut)">Link import isn’t set up yet, so type the recipe in below.</small>'}<input id="f1" placeholder="Recipe name"><textarea id="f2" placeholder="Ingredients, one per line"></textarea><textarea id="f3" placeholder="Steps, one per line"></textarea><div class="row"><button class="btn p" data-act="saveRecipe">Save recipe</button><button class="btn" data-act="close">Cancel</button></div>`)}
+function addItem(){const i=$('#ni'),t=i&&i.value.trim(),l=S.lists.find(x=>x.id===UI.list);if(t&&l){i.value='';run(()=>api.addItem(l,t))}}
+
+/* ===== Actions ===== */
+function toast(t,ms=3500){const d=document.createElement('div');d.id='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
+async function sync(){
+ try{await api.load()}catch(e){toast(e.message==='auth'?'Google session ended. Tap Connect Google.':'Could not load your data: '+String(e.message||e).slice(0,80))}
+ noteToast();if(!$('#ov .ov')&&!['ni','rq','nn'].includes(document.activeElement.id))render()}
+async function run(fn){try{await fn()}catch(e){toast(e.friendly?e.message:(e.message==='auth'?'Google session ended. Tap Connect Google.':'Could not save that change.'),e.friendly?6000:undefined)}await sync()}
+document.addEventListener('click',e=>{
+ if(e.target.classList.contains('ov'))return closeSheet();
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,v=s=>$(s).value.trim(),l=()=>S.lists.find(x=>x.id===UI.list);
+ if(a==='tab'){UI.tab=b.dataset.t;render()}
+ else if(a==='nav'){const n=+b.dataset.n,c=UI.cur;if(UI.cv==='month'){const t=new Date(c.getFullYear(),c.getMonth()+n,1);t.setDate(Math.min(c.getDate(),new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));setCur(t)}else setCur(addD(c,n*(UI.cv==='week'?7:1)));render();sync()}
+ else if(a==='today'){setCur(new Date());render();sync()}
+ else if(a==='cv'){UI.cv=id;render()}
+ else if(a==='editEv'){const e=S.events.find(x=>x.id===id);if(e)sheetEditEv(e)}
+ else if(a==='saveEdit'){const t=v('#f1');if(t){const e=S.events.find(x=>x.id===id),f={title:t,date:$('#f2').value,time:$('#f3').value};closeSheet();run(()=>api.updateEvent(e,f))}}
+ else if(a==='delEvAsk'){const e=S.events.find(x=>x.id===id);sheetConfirm(e&&e.src==='google'?'Delete this event from Google Calendar too?':'Delete this event?','delEv',id)}
+ else if(a==='mvDay'){const d=$('#f2');if(d&&d.value){const x=new Date(d.value+'T12:00');x.setDate(x.getDate()+ +b.dataset.n);d.value=ymd(x)}}
+ else if(a==='delEv'){const e=S.events.find(x=>x.id===id);closeSheet();run(()=>api.delEvent(e))}
+ else if(a==='wday')sheetDay(+id)
+ else if(a==='settings'){UI.tab='settings';render()}
+ else if(a==='gConnect')gConnect()
+ else if(a==='gSync'){toast('Syncing…');run(()=>sbApi.gSync())}
+ else if(a==='gCal'){const c=(S.gCals||[]).find(x=>x.id===id);run(async()=>{await sbApi.gToggle(c);await sbApi.gSync()})}
+ else if(a==='gPick'){const c=(S.gCals||[]).find(x=>x.id===id);run(async()=>{await sbApi.gPick(c);await sbApi.gSync()})}
+ else if(a==='gSend'){const c=(S.gCals||[]).find(x=>x.id===id);run(async()=>{await sbApi.gSend(c);await sbApi.gSync()})}
+ else if(a==='gDisc')sheetConfirm('Disconnect this Google account? Its events will be removed from the hub.','gDiscYes',id,'Disconnect')
+ else if(a==='gDiscYes'){closeSheet();run(()=>sbApi.gDisconnect(id))}
+ else if(a==='editList'){const x=l();if(x)sheetManage(x)}
+ else if(a==='renameList'){const n=v('#f1'),x=l();if(n&&x){closeSheet();run(()=>api.renameList(x,n))}}
+ else if(a==='delItem'){const x=l(),i=x.items.find(q=>q.id===id);run(()=>api.delItem(x,i)).then(()=>{const y=l();if(y&&$('#ov .ov'))sheetManage(y)})}
+ else if(a==='clearDone'){const x=l();closeSheet();run(async()=>{for(const i of x.items.filter(q=>q.done))await api.delItem(x,i)})}
+ else if(a==='delListAsk'){const x=l();if(x)sheetConfirm('Delete “'+x.name+'” and everything on it?','delList',x.id)}
+ else if(a==='delList'){const x=S.lists.find(q=>q.id===id);UI.list=null;closeSheet();run(()=>api.delList(x))}
+ else if(a==='day'){setCur(new Date(b.dataset.d+'T12:00'));UI.cv='day';render()}
+ else if(a==='addEv')sheetEvent(ymd(UI.cur))
+ else if(a==='saveEv'){const t=v('#f1');if(t){const ev={title:t,date:$('#f2').value,time:$('#f3').value};closeSheet();run(()=>api.addEvent(ev))}}
+ else if(a==='addChore')sheetChore()
+ else if(a==='who'){pick=b.dataset.w;document.querySelectorAll('.sh .chip').forEach(c=>c.classList.toggle('sel',c===b))}
+ else if(a==='saveChore'){const t=v('#f1');if(t){const c={title:t,who:pick};closeSheet();run(()=>api.addChore(c))}}
+ else if(a==='mv'){const c=S.chores.find(x=>x.id===id);run(()=>api.moveChore(c,+b.dataset.c))}
+ else if(a==='pick'){UI.list=id;render()}
+ else if(a==='tog'){const x=l(),i=x.items.find(q=>q.id===id);run(()=>api.toggleItem(x,i))}
+ else if(a==='addItem')addItem()
+ else if(a==='addList')sheetList()
+ else if(a==='saveList'){const n=v('#f1');if(n){closeSheet();run(()=>api.addList(n))}}
+ else if(a==='rec'){UI.recipe=id;UI.step=0;UI.got={};UI.did={};render()}
+ else if(a==='rback'){UI.recipe=null;render()}
+ else if(a==='ing'){UI.got[id]=!UI.got[id];render()}
+ else if(a==='did'){UI.did[id]=!UI.did[id];render()}
+ else if(a==='tm'){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}timer=Date.now()+id*6e4;tmTick()}
+ else if(a==='tmx'){timer=0;tmTick()}
+ else if(a==='toList'){const r=S.recipes.find(x=>x.id===UI.recipe),L=S.lists.find(x=>/grocer/i.test(x.name))||S.lists[0];if(!L)toast('Make a list first');else{toast('Adding to '+L.name);run(async()=>{for(const t of r.ing)await api.addItem(L,t)})}}
+ else if(a==='addRecipe')sheetRecipe()
+ else if(a==='saveRecipe'){const t=v('#f1'),ln=q=>$(q).value.split('\n').map(x=>x.trim()).filter(Boolean),r={title:t,ing:ln('#f2'),steps:ln('#f3'),src:'Mine',ts:Date.now()};if(t&&r.steps.length){closeSheet();run(()=>api.addRecipe(r))}}
+ else if(a==='delRecipe')sheet('<h2>Delete this recipe?</h2><div class="row"><button class="btn p" data-act="delYes">Delete</button><button class="btn" data-act="close">Keep it</button></div>')
+ else if(a==='delYes'){const r=S.recipes.find(x=>x.id===UI.recipe);UI.recipe=null;closeSheet();run(()=>api.delRecipe(r))}
+ else if(a==='fav'){const r=S.recipes.find(x=>x.id===id);r.fav=!r.fav;render();run(()=>api.updateRecipe(r))}
+ else if(a==='sort'){UI.sort=id;render()}
+ else if(a==='srcf'){UI.src=id;render()}
+ else if(a==='import')importLinks(b)
+ else if(a==='samples'){toast('Adding sample recipes');run(loadSamples)}
+ else if(a==='loc')useLoc()
+ else if(a==='seen'){SEEN=Date.now();try{localStorage.setItem('hubSeen',SEEN)}catch(e){}closeSheet();if(api===sbApi)run(()=>api.markSeen());else render()}
+ else if(a==='signin')signIn()
+ else if(a==='signup')signUp()
+ else if(a==='pushon')pushOn()
+ else if(a==='pushoff')pushOff()
+ else if(a==='skip'){try{localStorage.setItem('hubSkip','1')}catch(e){}$('#lg').hidden=true;api=mock;UI.online=false;sync()}
+ else if(a==='showlogin'){try{localStorage.removeItem('hubSkip')}catch(e){}$('#lg').hidden=false}
+ else if(a==='signout')sb.auth.signOut()
+ else if(a==='sendNote'){const t=v('#nn'),o=PROF.find(p=>p.id!==ME.id);if(t&&o){run(()=>api.sendNote(o.id,t));toast('Sent to '+o.name)}}
+ else if(a==='noteok'){const n=(S.notes||[]).find(x=>x.id===id);run(()=>api.readNote(n))}
+ else if(a==='close')closeSheet()
+ else if(a==='connect')connect()});
+document.addEventListener('input',e=>{if(e.target.id==='rq'){UI.q=e.target.value;$('#rg').innerHTML=recipeGrid()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='ni')addItem();else if(e.target.id==='nn'){const b=$('[data-act=sendNote]');b&&b.click()}else if(e.target.id==='pw')signIn()});
+let timer=0,ac=null;
+function beep(){if(!ac)return;for(let i=0;i<3;i++){const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=880;o.start(ac.currentTime+i*.4);o.stop(ac.currentTime+i*.4+.25)}}
+function tmTick(){const el=$('#tm');if(!timer){if(el)el.textContent='';return}
+ const left=Math.ceil((timer-Date.now())/1000);
+ if(left<=0){timer=0;beep();toast('Timer done');if(el)el.textContent='';return}
+ if(el)el.textContent=`⏱ ${Math.floor(left/60)}:${pad(left%60)}`}
+setInterval(tmTick,500);
+const tick=()=>{$('#clk').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+tick();setInterval(tick,15000);loadWx();setInterval(loadWx,18e5);setInterval(()=>{if(UI.online)sync()},60000);(()=>{const q=new URLSearchParams(location.search),g=q.get('google');if(g){history.replaceState(null,'',location.pathname);UI.tab='settings';setTimeout(()=>toast(g==='connected'?'Google Calendar connected':'Google connection failed: '+(q.get('msg')||'please try again'),7000),900)}})();if(CONFIG.SUPABASE_URL){if(window.supabase)initSb();else{$('#lg').hidden=false;$('#lge').textContent='The sign-in library did not load. Check your connection and reload the page.'}}else sync();
+pushInit();
+</script>
+</body>
+</html>

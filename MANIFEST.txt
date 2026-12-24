@@ -1,0 +1,19 @@
+Home Hub repository manifest (path | size in bytes | sha256)
+Repository name: home-hub   Branch: main
+
+.github/workflows/pages.yml | 566 | 7d6cebe98e8a1cfcfadef8acc1aba3a5b1f11777036a3a768f14212b433f08a6
+README.md | 4639 | 11d6d01d01609742633e83e864ae0951de2819975b088783fdf8f5c7971a2f0d
+public/apple-touch-icon.png | 6644 | fc924499ebabfcf77af9468351606f9f1770db3e0919e91aa6f6b66069cc6756
+public/icon-192.png | 6703 | 46ad5f2e71f3d9a8a16a480ba70aee4a898619067cc7aaa479cf0c7ab354ddb5
+public/icon-512.png | 8554 | 8af065bfee9b4a41b09b95a4c0f030bdd6d15e8d2bf8edd2312f150136ad040c
+public/index.html | 74058 | 8981114e3c2994133b481f4a33b9d6529a368ec956f2f4201a598b30852b9b43
+public/manifest.webmanifest | 435 | d90f05e58757e1140cabf8b033115997687616ea1e9d65c2a4158e93e61d0655
+public/sw.js | 875 | 8481f3ac6dc538ba27776c7643ee1662226891bc9256f35022122f3a037bc87f
+supabase/add-user.sql | 2045 | e7bb474b985a1c5715353f446ebc0fa03339fec6eb69def9dd1fb319ab2cf0fd
+supabase/functions/google/index.ts | 22555 | 9c4f58dfac02a3e45afc0f8f07225a8996acda0c421dfa3fb45f77d3d1650242
+supabase/functions/push/index.ts | 3177 | 7b053df406645a633c958fb67df2f3263cfa08c30ff3392faafcaa91e3c004d4
+supabase/google.sql | 7775 | 277b447c67def1a31e61a4f9e76a4cb4278aa161484af0c402cea131b30e3719
+supabase/push.sql | 3061 | a700c7bd8acaa0ed5b987080d03dbdb8edc6940b09a8f5a30d088325dd134622
+supabase/schema.sql | 5570 | d44873bb79639a8a3658af698abd30881468476e5182d24cbd599866d4c42468
+
+Total files: 14
