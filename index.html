@@ -5,10 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Home Hub"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#e9eff2"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Home Hub</title>
-<link rel="stylesheet" href="css/styles.css?v=20261224c">
+<link rel="stylesheet" href="css/styles.css?v=20261224d">
 <style>
 /* Phones: extra room under the status bar / Dynamic Island so the date at the top is not blurred. */
-@media(max-width:700px){#main{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
+@media(max-width:700px){
+ #main{padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
+ /* Bottom tab bar: use less of the home-indicator space so there is no wasted gap. */
+ #rail{height:calc(60px + env(safe-area-inset-bottom,0px)*.4);padding-bottom:calc(env(safe-area-inset-bottom,0px)*.4)}
+ #toast{bottom:calc(72px + env(safe-area-inset-bottom,0px)*.4)}
+ /* Chores: stack the three columns instead of swiping sideways. */
+ .cols{grid-template-columns:1fr;overflow:visible;min-height:0;flex:none;scroll-snap-type:none}
+}
+.mv.ed{width:44px;height:44px;font-size:18px}
 /* Side navigation: Settings and Sign out were wider than the bar, which caused a sideways scroll. */
 @media(min-width:701px){#rail{overflow-x:hidden}#rail .btn{width:100%;padding:0 4px;min-height:48px;font-size:15px;white-space:normal;line-height:1.15}}
 </style>
@@ -30,23 +38,23 @@
 </nav>
 <main id="main"></main>
 <div id="ov"></div>
-<div id="lg" class="ov" hidden><form class="sh" id="lgf" method="post" action="#" autocomplete="on"><h2>Home Hub</h2><input id="em" name="username" type="email" placeholder="Email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="pw" name="password" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="nmi" name="display-name" placeholder="Your name (only for a new account)" autocomplete="name"><small id="lge" style="color:var(--hi)"></small><button class="btn p" type="submit">Sign in</button><button class="btn" type="button" data-act="signup">Create account</button><button class="btn" type="button" data-act="skip">Use without an account for now</button><small id="ver" style="color:var(--mut)">Build 2026-12-24c</small></form></div>
+<div id="lg" class="ov" hidden><form class="sh" id="lgf" method="post" action="#" autocomplete="on"><h2>Home Hub</h2><input id="em" name="username" type="email" placeholder="Email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="pw" name="password" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="nmi" name="display-name" placeholder="Your name (only for a new account)" autocomplete="name"><small id="lge" style="color:var(--hi)"></small><button class="btn p" type="submit">Sign in</button><button class="btn" type="button" data-act="signup">Create account</button><button class="btn" type="button" data-act="skip">Use without an account for now</button><small id="ver" style="color:var(--mut)">Build 2026-12-24d</small></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=20261224c"></script>
-<script src="js/core.js?v=20261224c"></script>
-<script src="js/backend-demo.js?v=20261224c"></script>
-<script src="js/backend-supabase.js?v=20261224c"></script>
-<script src="js/weather.js?v=20261224c"></script>
-<script src="js/home.js?v=20261224c"></script>
-<script src="js/push.js?v=20261224c"></script>
-<script src="js/calendar.js?v=20261224c"></script>
-<script src="js/settings.js?v=20261224c"></script>
-<script src="js/chores.js?v=20261224c"></script>
-<script src="js/lists.js?v=20261224c"></script>
-<script src="js/recipes.js?v=20261224c"></script>
-<script src="js/sheets.js?v=20261224c"></script>
-<script src="js/actions.js?v=20261224c"></script>
-<script src="js/patches.js?v=20261224c"></script>
-<script src="js/main.js?v=20261224c"></script>
+<script src="js/config.js?v=20261224d"></script>
+<script src="js/core.js?v=20261224d"></script>
+<script src="js/backend-demo.js?v=20261224d"></script>
+<script src="js/backend-supabase.js?v=20261224d"></script>
+<script src="js/weather.js?v=20261224d"></script>
+<script src="js/home.js?v=20261224d"></script>
+<script src="js/push.js?v=20261224d"></script>
+<script src="js/calendar.js?v=20261224d"></script>
+<script src="js/settings.js?v=20261224d"></script>
+<script src="js/chores.js?v=20261224d"></script>
+<script src="js/lists.js?v=20261224d"></script>
+<script src="js/recipes.js?v=20261224d"></script>
+<script src="js/sheets.js?v=20261224d"></script>
+<script src="js/actions.js?v=20261224d"></script>
+<script src="js/patches.js?v=20261224d"></script>
+<script src="js/main.js?v=20261224d"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* ===== Fixes loaded just before main.js: loading indicators, sign out, login form, weather location name ===== */
+/* ===== Fixes loaded just before main.js: loading indicators, chores edit/delete, sign out, login form, weather location name ===== */
 (function(){
 /* Loading indicators: a spinner on whichever button was tapped while it waits on the network. */
 const st=document.createElement('style');
@@ -24,6 +24,19 @@ document.addEventListener('click',e=>{
  clear();cur=b;clickAt=Date.now();
  if(b.dataset.act==='loc'){seen=true;b.classList.add('busy');t1=setTimeout(clear,12000)}
  else t1=setTimeout(()=>{if(!seen)clear()},1500)},true);
+
+/* Chores: edit and delete. */
+sbApi.updateChore=async function(c,f){chk(await sb.from('chores').update({title:f.title,who:f.who||''}).eq('id',c.id))};
+sbApi.delChore=async function(c){chk(await sb.from('chores').delete().eq('id',c.id))};
+mock.updateChore=async function(c,f){c.title=f.title;c.who=f.who||'';c.ts=Date.now();this.save()};
+mock.delChore=async function(c){S.chores=S.chores.filter(x=>x!==c);this.save()};
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
+ const a=b.dataset.act,id=b.dataset.id,c=S.chores.find(x=>x.id===id);
+ if(a==='editChore'){if(c)sheetChoreEdit(c)}
+ else if(a==='saveChoreEdit'){const t=$('#f1').value.trim();if(t&&c){closeSheet();run(()=>api.updateChore(c,{title:t,who:pick}))}}
+ else if(a==='delChoreAsk'){if(c)sheetConfirm('Delete \u201c'+c.title+'\u201d?','delChore',id)}
+ else if(a==='delChore'){if(c){closeSheet();run(()=>api.delChore(c))}}});
 
 /* Sign out: clear this device's session, then reload so nothing stale stays on screen. */
 document.addEventListener('click',async e=>{
