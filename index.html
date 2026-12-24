@@ -9,6 +9,8 @@
 <style>
 /* Phones: extra room under the status bar / Dynamic Island so the date at the top is not blurred. */
 @media(max-width:700px){#main{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
+/* Side navigation: Settings and Sign out were wider than the bar, which caused a sideways scroll. */
+@media(min-width:701px){#rail{overflow-x:hidden}#rail .btn{width:100%;padding:0 4px;min-height:48px;font-size:15px;white-space:normal;line-height:1.15}}
 </style>
 </head>
 <body>
