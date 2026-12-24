@@ -1,12 +1,16 @@
 /* ===== Polish: settings extras, notes sending, accessibility labels, tab badge, offline ===== */
 (function(){
-/* Settings: appearance and change password. */
+/* Notifications live in Settings, not on the home screen. */
+const _cp=cardPush;
+cardPush=function(){return ''};
+
+/* Settings: notifications, appearance and change password. */
 const _vs=viewSettings;
 viewSettings=function(){
  const h=_vs();if(!ME)return h;
  let t='auto';try{t=localStorage.getItem('hubTheme')||'auto'}catch(e){}
  const seg=[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button class="btn${t===k?' p':''}" type="button" data-act="theme" data-id="${k}">${l}</button>`).join('');
- const card=`<div class="hc"><h3>Appearance</h3><div class="row">${seg}</div></div><div class="hc"><h3>Change password</h3><form id="pwf" autocomplete="on"><div style="display:flex;flex-direction:column;gap:10px"><input type="text" name="username" autocomplete="username" value="${esc((SESSION&&SESSION.user.email)||'')}" style="display:none" tabindex="-1" aria-hidden="true"><input id="np" name="new-password" type="password" autocomplete="new-password" placeholder="New password (8+ characters)"><input id="np2" name="confirm-password" type="password" autocomplete="new-password" placeholder="Type it again"><button class="btn p" type="submit">Change password</button><small id="pwm"></small></div></form></div>`;
+ const card=_cp()+`<div class="hc"><h3>Appearance</h3><div class="row">${seg}</div></div><div class="hc"><h3>Change password</h3><form id="pwf" autocomplete="on"><div style="display:flex;flex-direction:column;gap:10px"><input type="text" name="username" autocomplete="username" value="${esc((SESSION&&SESSION.user.email)||'')}" style="display:none" tabindex="-1" aria-hidden="true"><input id="np" name="new-password" type="password" autocomplete="new-password" placeholder="New password (8+ characters)"><input id="np2" name="confirm-password" type="password" autocomplete="new-password" placeholder="Type it again"><button class="btn p" type="submit">Change password</button><small id="pwm"></small></div></form></div>`;
  return h.slice(0,h.lastIndexOf('</div>'))+card+'</div>'};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act=theme]');if(b){setTheme(b.dataset.id);render()}});
 
@@ -39,6 +43,6 @@ new MutationObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(de
 /* Refresh when the app comes back to the front. */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&UI.online)sync()});
 
-/* Offline: the service worker keeps the app itself available without a connection. */
+/* The service worker (sw.js) handles notifications and offline use. */
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
