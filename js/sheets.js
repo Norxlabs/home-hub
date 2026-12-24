@@ -1,4 +1,4 @@
-/* ===== Pop-up forms (sheets) ===== */
+/* ===== Pop-up forms (sheets). The chore forms live in chores.js. ===== */
 let pickWho='';
 function sheetEvent(k){
  const gt=(S.gCals||[]).filter(c=>c.write_target);
@@ -12,10 +12,7 @@ function sheetEditEv(e){
 function sheetConfirm(msg,act,id,label='Delete'){sheet(`<h2>${esc(msg)}</h2><div class="row"><button class="btn p" data-act="${act}" data-id="${id}">${esc(label)}</button><button class="btn" data-act="close">Keep it</button></div>`)}
 function sheetManage(l){
  sheet(`<h2>Edit list</h2><div class="row"><input id="f1" value="${esc(l.name)}" style="flex:1;min-width:160px"><button class="btn p" data-act="renameList">Rename</button></div>
- ${l.items.map(i=>`<div class="ev row" style="align-items:center"><span style="flex:1${i.done?';text-decoration:line-through;color:var(--mut)':''}">${esc(i.text)}</span><button class="btn sq" data-act="delItem" data-id="${i.id}">✕</button></div>`).join('')||'<div class="empty">No items.</div>'}
+ ${l.items.map(i=>`<div class="ev row" style="align-items:center"><span style="flex:1${i.done?';text-decoration:line-through;color:var(--mut)':''}">${esc(i.text)}</span><button class="btn sq" data-act="delItem" data-id="${i.id}" aria-label="Remove">✕</button></div>`).join('')||'<div class="empty">No items.</div>'}
  <div class="row"><button class="btn" data-act="clearDone">Clear checked</button><button class="btn" data-act="delListAsk">Delete list</button><button class="btn p" data-act="close">Done</button></div>`)}
-function sheetChore(){pick='';
- sheet(`<h2>New chore</h2><input id="f1" placeholder="What needs doing?"><div class="row">${people().map(p=>`<button class="chip big" style="background:${hue(p)}" data-act="who" data-w="${esc(p)}">${esc(p)}</button>`).join('')}</div>
- <div class="row"><button class="btn p" data-act="saveChore">Save chore</button><button class="btn" data-act="close">Cancel</button></div>`)}
 function sheetList(){sheet(`<h2>New list</h2><input id="f1" placeholder="List name"><div class="row"><button class="btn p" data-act="saveList">Save list</button><button class="btn" data-act="close">Cancel</button></div>`)}
 function sheetRecipe(){sheet(`<h2>New recipe</h2>${CONFIG.IMPORT_URL?`<div class="row"><textarea id="f0" placeholder="Paste Half Baked Harvest or Magnolia links, one per line" style="flex:1;min-width:220px;min-height:90px"></textarea><button class="btn p" data-act="import">Import</button></div><small style="color:var(--mut)">Or type one in:</small>`:'<small style="color:var(--mut)">Link import isn’t set up yet, so type the recipe in below.</small>'}<input id="f1" placeholder="Recipe name"><textarea id="f2" placeholder="Ingredients, one per line"></textarea><textarea id="f3" placeholder="Steps, one per line"></textarea><div class="row"><button class="btn p" data-act="saveRecipe">Save recipe</button><button class="btn" data-act="close">Cancel</button></div>`)}
