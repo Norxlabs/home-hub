@@ -1,6 +1,9 @@
 /* ===== Multi-day all-day events: create, edit the length, delete ===== */
 (function(){
 const MAXD=31;
+const st=document.createElement('style');
+st.textContent='input[type=date],input[type=time]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}.dtrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dtrow>div{min-width:0}@media(max-width:700px){.dtrow{grid-template-columns:1fr}}';
+document.head.appendChild(st);
 const diff=(a,b)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5);
 const soft=()=>{if($('#ov .ov'))return;const a=document.activeElement;if(a&&['ni','rq','nn','wxc','np','np2'].includes(a.id))return;render()};
 let ut=0;
@@ -31,9 +34,9 @@ function okRange(d,en){
  return true}
 
 /* ---------- Forms ---------- */
-const dates=(s,en,on)=>`<div class="row"><div style="flex:1;min-width:140px"><label class="lab" for="f2">Starts</label><input id="f2" type="date" value="${s}"></div><div id="f4w" style="flex:1;min-width:140px"${on?'':' hidden'}><label class="lab" for="f4">Ends</label><input id="f4" type="date" value="${en}"></div></div>`;
+const dates=(s,en,on)=>`<div class="dtrow"><div><label class="lab" for="f2">Starts</label><input id="f2" type="date" value="${s}"></div><div id="f4w"${on?'':' hidden'}><label class="lab" for="f4">Ends</label><input id="f4" type="date" value="${en}"></div></div>`;
 const adBtn=on=>`<div class="row"><button class="btn${on?' p':''}" type="button" id="adb" data-act="adTog" aria-pressed="${on}">All day</button></div>`;
-const timeRow=(t,on)=>`<div id="trow" class="row"${on?' hidden':''}><div style="flex:1"><label class="lab" for="f3">Time</label><input id="f3" type="time" value="${t||''}"></div></div>`;
+const timeRow=(t,on)=>`<div id="trow"${on?' hidden':''}><label class="lab" for="f3">Time</label><input id="f3" type="time" value="${t||''}"></div>`;
 
 sheetEvent=function(k){
  const gt=(S.gCals||[]).filter(c=>c.write_target);
