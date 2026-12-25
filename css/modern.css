@@ -1,0 +1,70 @@
+/* ===== Modern layer: dark tuning, motion, summary, editable cards, shopping mode, skeletons ===== */
+@media(prefers-color-scheme:dark){html:not([data-theme=light]){--bg:#0b1014;--card:#151d23;--line:#25313a;--mut:#97a9b2;--acc:#36c2c4;--hi:#ff8460;--sh:none;color-scheme:dark}}
+html[data-theme=dark]{--bg:#0b1014;--card:#151d23;--line:#25313a;--mut:#97a9b2;--acc:#36c2c4;--hi:#ff8460;--sh:none;color-scheme:dark}
+@media(prefers-color-scheme:dark){html:not([data-theme=light]) .hc{background:linear-gradient(180deg,color-mix(in srgb,var(--card) 94%,#fff),var(--card))}html:not([data-theme=light]) .sh{box-shadow:0 -1px 0 var(--line)}}
+html[data-theme=dark] .hc{background:linear-gradient(180deg,color-mix(in srgb,var(--card) 94%,#fff),var(--card))}
+html[data-theme=dark] .sh{box-shadow:0 -1px 0 var(--line)}
+.ov{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+@media(prefers-contrast:more){:root,html{--line:#6f828b}}
+
+/* Motion */
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes sheetup{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
+@keyframes shimmer{to{background-position:-200% 0}}
+#main.enter>*{animation:rise .28s ease both}
+#main.enter .home>*{animation:rise .3s ease both}
+#main.enter .home>*:nth-child(2){animation-delay:.04s}
+#main.enter .home>*:nth-child(3){animation-delay:.08s}
+#main.enter .home>*:nth-child(4){animation-delay:.12s}
+#main.enter .home>*:nth-child(5){animation-delay:.16s}
+#main.enter .home>*:nth-child(6){animation-delay:.2s}
+.ov{animation:fade .18s ease both}
+.ov .sh{animation:sheetup .26s cubic-bezier(.2,.8,.2,1) both}
+#toast{animation:fade .2s ease both}
+.btn,.mv,.it,.t,.sumt{transition:transform .12s,background-color .15s,opacity .15s}
+.btn:active,.mv:active,.it:active,.t:active,.sumt:active{transform:scale(.97)}
+.it .ck{transition:background .15s,transform .15s}
+.it:active .ck{transform:scale(.88)}
+@media(prefers-reduced-motion:reduce){#main.enter>*,#main.enter .home>*,.ov,.ov .sh,#toast,#utoast{animation:none!important}}
+
+/* Undo bar */
+#utoast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 24px);bottom:80px;z-index:21;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 20px;border-radius:99px;animation:fade .2s ease both}
+#utoast button{background:var(--bg);color:var(--ink);border-radius:99px;min-height:44px;padding:0 18px;font-weight:700}
+@media(max-width:700px){#utoast{bottom:calc(140px + env(safe-area-inset-bottom))}}
+
+/* Empty states */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:28px 16px}
+.empty::before{content:var(--ei);font-size:36px}
+.empty[style]{align-items:flex-start;text-align:left}
+
+/* Today summary */
+.sumg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.sumt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px;border-radius:16px;background:var(--bg);min-height:96px;width:100%}
+.sumt .ti{font-size:24px}
+.sumt b{font-size:19px;line-height:1.2}
+.sumt small{color:var(--mut)}
+
+/* Editable home cards */
+.ebar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 4px}
+.ebar span{display:flex;gap:6px}
+.ebar .btn{min-height:44px}
+.ebar .btn.sq{width:44px;font-size:20px}
+.ebar button:disabled{opacity:.35}
+.home.editing .hc{outline:2px dashed var(--line)}
+[data-off]{opacity:.55}
+
+/* Notes reactions */
+.rx{margin-top:8px}
+.rxb{min-height:44px;padding:0 14px;font-size:22px}
+
+/* Shopping mode */
+.prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;flex:none}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.pl{color:var(--mut);flex:none}
+.shop .it{min-height:76px;font-size:22px}
+.shop .ck{width:42px;height:42px}
+.shop .it.done{opacity:.55}
+
+/* Loading placeholders */
+.sk{border-radius:10px;background:linear-gradient(90deg,var(--line),color-mix(in srgb,var(--line) 40%,var(--card)),var(--line));background-size:200% 100%;animation:shimmer 1.2s linear infinite}
