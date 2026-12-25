@@ -2,7 +2,14 @@
 (function(){
 /* Events are loaded for a date window around today, widened when you browse further away. */
 UI.evLo=ymd(addD(new Date(),-90));UI.evHi=ymd(addD(new Date(),400));
-const mapEv=e=>({id:e.id,title:e.title,date:e.date,time:e.time||'',ts:Date.parse(e.updated_at||e.created_at)||0,by:e.updated_by,src:e.source,own:e.owner_id,editable:e.editable,multi:String(e.ext_id||'').includes(':')});
+/* A hub event with an end date becomes one entry per day, all sharing the same id. */
+const mapEv=e=>{
+ const b={id:e.id,title:e.title,date:e.date,time:e.time||'',ts:Date.parse(e.updated_at||e.created_at)||0,by:e.updated_by,src:e.source,own:e.owner_id,editable:e.editable,multi:String(e.ext_id||'').includes(':'),ext:e.ext_id||'',cal:e.cal_id||''};
+ if(e.source!=='google'&&e.end_date&&e.end_date>e.date&&!e.time){
+  const out=[],n=Math.min(31,Math.round((Date.parse(e.end_date+'T12:00:00Z')-Date.parse(e.date+'T12:00:00Z'))/864e5)+1);
+  for(let i=0;i<n;i++)out.push(Object.assign({},b,{date:ymd(addD(new Date(e.date+'T12:00:00'),i)),multi:true,s:e.date,e:e.end_date}));
+  return out}
+ return [b]};
 async function fetchEvents(){
  const out=[];
  for(let f=0;f<20000;f+=1000){
@@ -23,13 +30,13 @@ sbApi.load=async function(){
  UI.stale=false;UI.offToast=false;
  PROF=PROF.filter(p=>p.approved!==false).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  ME=PROF.find(p=>p.id===SESSION.user.id)||ME;
- S.events=(await fetchEvents()).map(mapEv);
+ S.events=(await fetchEvents()).flatMap(mapEv);
  const r=await sb.from('chores').select('id,due,repeat_every');
  if(!r.error&&r.data){const m=new Map(r.data.map(x=>[x.id,x]));S.chores.forEach(c=>{const x=m.get(c.id);if(x){c.due=x.due||'';c.repeat=x.repeat_every||''}})}
  try{localStorage.setItem('hubSnap',JSON.stringify({uid:SESSION.user.id,S,PROF}))}catch(x){}};
 
 const needsDb=m=>/due|repeat_every/.test(String(m||''));
-const nextDue=(d,rule)=>{const t=ymd(new Date()),x=new Date(((d&&d>t)?d:t)+'T12:00');if(rule==='daily')x.setDate(x.getDate()+1);else if(rule==='weekly')x.setDate(x.getDate()+7);else if(rule==='monthly')x.setMonth(x.getMonth()+1);return ymd(x)};
+const nextDue=(d,rule)=>{const t=ymd(new Date()),x=new Date(((d&&d>t)?d:t)+'T12:00:00');if(rule==='daily')x.setDate(x.getDate()+1);else if(rule==='weekly')x.setDate(x.getDate()+7);else if(rule==='monthly')x.setMonth(x.getMonth()+1);return ymd(x)};
 const nice=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
 sbApi.addChore=async function(c){
  const base={title:c.title,who:c.who||'',col:0};

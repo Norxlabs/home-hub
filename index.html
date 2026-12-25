@@ -8,9 +8,9 @@
 <meta name="description" content="Home Hub is a private household dashboard for two people: a shared calendar, chores, lists, notes and weather.">
 <script>try{var t=localStorage.getItem('hubTheme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>#splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#e9eff2;color:#1c2b36;font:600 22px system-ui,-apple-system,sans-serif;transition:opacity .3s}@media(prefers-color-scheme:dark){html:not([data-theme=light]) #splash{background:#0b1014;color:#e8f0f3}}html[data-theme=dark] #splash{background:#0b1014;color:#e8f0f3}</style>
-<link rel="stylesheet" href="css/styles.css?v=20261225c">
-<link rel="stylesheet" href="css/theme.css?v=20261225c">
-<link rel="stylesheet" href="css/modern.css?v=20261225c">
+<link rel="stylesheet" href="css/styles.css?v=20261225d">
+<link rel="stylesheet" href="css/theme.css?v=20261225d">
+<link rel="stylesheet" href="css/modern.css?v=20261225d">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><svg width="84" height="84" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#0f8b8d"/><path d="M14 31 32 16l18 15v17a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2z" fill="#fff"/><rect x="27" y="36" width="10" height="14" rx="2" fill="#0f8b8d"/></svg><span>Home Hub</span></div>
@@ -30,32 +30,33 @@
 </nav>
 <main id="main"></main>
 <div id="ov"></div>
-<div id="lg" class="ov" hidden><form class="sh" id="lgf" method="post" action="#" autocomplete="on"><h2>Home Hub</h2><small style="color:var(--mut)">A private household dashboard for two people: a shared calendar, chores, lists, notes and weather.</small><input id="em" name="username" type="email" placeholder="Email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="pw" name="password" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="nmi" name="display-name" placeholder="Your name (only for a new account)" autocomplete="name"><small id="lge" style="color:var(--hi)"></small><button class="btn p" type="submit">Sign in</button><button class="btn" type="button" data-act="signup">Create account</button><button class="btn" type="button" data-act="skip">Use without an account for now</button><small style="color:var(--mut)"><a href="privacy.html" style="color:inherit">Privacy policy</a> · <span id="ver">Build 2026-12-25c</span></small></form></div>
+<div id="lg" class="ov" hidden><form class="sh" id="lgf" method="post" action="#" autocomplete="on"><h2>Home Hub</h2><small style="color:var(--mut)">A private household dashboard for two people: a shared calendar, chores, lists, notes and weather.</small><input id="em" name="username" type="email" placeholder="Email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="pw" name="password" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="nmi" name="display-name" placeholder="Your name (only for a new account)" autocomplete="name"><small id="lge" style="color:var(--hi)"></small><button class="btn p" type="submit">Sign in</button><button class="btn" type="button" data-act="signup">Create account</button><button class="btn" type="button" data-act="skip">Use without an account for now</button><small style="color:var(--mut)"><a href="privacy.html" style="color:inherit">Privacy policy</a> · <span id="ver">Build 2026-12-25d</span></small></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=20261225c"></script>
-<script src="js/core.js?v=20261225c"></script>
-<script src="js/theme.js?v=20261225c"></script>
-<script src="js/backend-demo.js?v=20261225c"></script>
-<script src="js/backend-supabase.js?v=20261225c"></script>
-<script src="js/data-extra.js?v=20261225c"></script>
-<script src="js/weather.js?v=20261225c"></script>
-<script src="js/weather-extra.js?v=20261225c"></script>
-<script src="js/home.js?v=20261225c"></script>
-<script src="js/push.js?v=20261225c"></script>
-<script src="js/calendar.js?v=20261225c"></script>
-<script src="js/calendar-extra.js?v=20261225c"></script>
-<script src="js/settings.js?v=20261225c"></script>
-<script src="js/chores.js?v=20261225c"></script>
-<script src="js/lists.js?v=20261225c"></script>
-<script src="js/recipes.js?v=20261225c"></script>
-<script src="js/sheets.js?v=20261225c"></script>
-<script src="js/events-extra.js?v=20261225c"></script>
-<script src="js/actions.js?v=20261225c"></script>
-<script src="js/feedback.js?v=20261225c"></script>
-<script src="js/auth.js?v=20261225c"></script>
-<script src="js/polish.js?v=20261225c"></script>
-<script src="js/menu.js?v=20261225c"></script>
-<script src="js/modern.js?v=20261225c"></script>
-<script src="js/main.js?v=20261225c"></script>
+<script src="js/config.js?v=20261225d"></script>
+<script src="js/core.js?v=20261225d"></script>
+<script src="js/theme.js?v=20261225d"></script>
+<script src="js/backend-demo.js?v=20261225d"></script>
+<script src="js/backend-supabase.js?v=20261225d"></script>
+<script src="js/data-extra.js?v=20261225d"></script>
+<script src="js/weather.js?v=20261225d"></script>
+<script src="js/weather-extra.js?v=20261225d"></script>
+<script src="js/home.js?v=20261225d"></script>
+<script src="js/push.js?v=20261225d"></script>
+<script src="js/calendar.js?v=20261225d"></script>
+<script src="js/calendar-extra.js?v=20261225d"></script>
+<script src="js/settings.js?v=20261225d"></script>
+<script src="js/chores.js?v=20261225d"></script>
+<script src="js/lists.js?v=20261225d"></script>
+<script src="js/recipes.js?v=20261225d"></script>
+<script src="js/sheets.js?v=20261225d"></script>
+<script src="js/events-extra.js?v=20261225d"></script>
+<script src="js/actions.js?v=20261225d"></script>
+<script src="js/feedback.js?v=20261225d"></script>
+<script src="js/auth.js?v=20261225d"></script>
+<script src="js/polish.js?v=20261225d"></script>
+<script src="js/menu.js?v=20261225d"></script>
+<script src="js/modern.js?v=20261225d"></script>
+<script src="js/multiday.js?v=20261225d"></script>
+<script src="js/main.js?v=20261225d"></script>
 </body>
 </html>
