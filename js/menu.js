@@ -1,0 +1,52 @@
+/* ===== Avatar menu on every screen, and collapsible Google accounts in Settings ===== */
+(function(){
+const st=document.createElement('style');
+st.textContent='button.av{border:0;cursor:pointer;font:inherit;font-weight:700;color:#1c2b36;width:44px;height:44px;border-radius:50%;flex:none;margin-left:auto;display:grid;place-items:center}'+
+ '.foot{display:none!important}';
+document.head.appendChild(st);
+
+function sheetMenu(){
+ sheet(`<h2>${esc(ME.name)}</h2><small style="color:var(--mut)">${esc((SESSION&&SESSION.user.email)||'')}</small><div class="row"><button class="btn p" data-act="mset">Settings</button><button class="btn" data-act="signout">Sign out</button><button class="btn" data-act="close">Close</button></div>`)}
+
+function avatar(){
+ if(!ME)return;
+ const hd=document.querySelector('#main .hd');if(!hd)return;
+ hd.querySelectorAll('.av').forEach(x=>x.remove());
+ const b=document.createElement('button');
+ b.className='av';b.type='button';b.dataset.act='menu';b.style.background=pcol(ME.id);
+ b.setAttribute('aria-label','Account menu');b.textContent=initial(ME.name);
+ hd.appendChild(b)}
+
+function fold(){
+ if(UI.tab!=='settings')return;
+ document.querySelectorAll('#main .hc').forEach(c=>{
+  const d=c.querySelector('[data-act=gDisc]');if(!d||c.dataset.fold)return;
+  c.dataset.fold='1';
+  const id=d.dataset.id,row=c.firstElementChild,kids=[...c.children].slice(1);
+  const need=!!c.querySelector('small[style*="--hi"]')||/Needs attention/.test(c.textContent);
+  const open=UI.gOpen&&UI.gOpen[id]!==undefined?UI.gOpen[id]:need;
+  const body=document.createElement('div');
+  body.className='gbody';body.hidden=!open;body.style.cssText='display:flex;flex-direction:column;gap:8px';
+  kids.slice(1).forEach(k=>body.appendChild(k));
+  d.remove();
+  const dw=document.createElement('div');dw.className='row';dw.appendChild(d);body.appendChild(dw);
+  const t=document.createElement('button');
+  t.className='btn sq';t.type='button';t.dataset.act='gfold';t.dataset.id=id;t.textContent=open?'\u25b4':'\u25be';
+  t.setAttribute('aria-label','Show or hide this account');t.setAttribute('aria-expanded',String(open));
+  row.appendChild(t);c.appendChild(body)})}
+
+const _r=render;
+render=function(){_r();avatar();fold()};
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
+ const a=b.dataset.act;
+ if(a==='menu'&&ME)sheetMenu();
+ else if(a==='mset'){closeSheet();UI.tab='settings';render()}
+ else if(a==='gfold'){
+  const body=b.closest('.hc').querySelector('.gbody');if(!body)return;
+  UI.gOpen=UI.gOpen||{};UI.gOpen[b.dataset.id]=body.hidden;
+  body.hidden=!body.hidden;b.textContent=body.hidden?'\u25be':'\u25b4';b.setAttribute('aria-expanded',String(!body.hidden))}});
+
+avatar();
+})();
