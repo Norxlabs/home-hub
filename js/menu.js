@@ -1,12 +1,22 @@
-/* ===== Avatar menu on every screen, consistent headers, and collapsible Google accounts in Settings ===== */
+/* ===== Avatar menu on every screen, consistent headers, icon buttons, and collapsible Google accounts in Settings ===== */
 (function(){
 const st=document.createElement('style');
 st.textContent='button.av{border:0;cursor:pointer;font:inherit;font-weight:700;color:#1c2b36;width:44px;height:44px;border-radius:50%;flex:none;margin-left:auto;display:grid;place-items:center}'+
  '.foot{display:none!important}'+
  '#main>.hd{min-height:56px;align-items:center;flex:none}'+
  '.hd h1{line-height:1.15}.hd .sub{margin-top:0;line-height:1.2}'+
+ '.btn.sq.ic{font-size:26px;font-weight:500;line-height:1}'+
  '@media(max-width:700px){#main>.hd h1{flex:1 1 120px}#main>.hd .btn{padding:0 12px}#main>.hd .btn.sq{width:44px;padding:0}}';
 document.head.appendChild(st);
+
+/* Header buttons become icons: + to add, a pencil to edit. */
+const ICONS={addEv:['+','Add event'],addChore:['+','Add chore'],addList:['+','Add list'],addRecipe:['+','Add recipe'],editList:['\u270e','Edit list']};
+function icons(){
+ document.querySelectorAll('#main .hd [data-act]').forEach(b=>{
+  const m=ICONS[b.dataset.act];if(!m||b.dataset.ic)return;
+  b.dataset.ic='1';b.textContent=m[0];b.classList.add('sq','ic');b.setAttribute('aria-label',m[1])})}
+let raf=0;
+new MutationObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(icons)}).observe(document.body,{childList:true,subtree:true});
 
 function sheetMenu(){
  sheet(`<h2>${esc(ME.name)}</h2><small style="color:var(--mut)">${esc((SESSION&&SESSION.user.email)||'')}</small><div class="row"><button class="btn p" data-act="mset">Settings</button><button class="btn" data-act="signout">Sign out</button><button class="btn" data-act="close">Close</button></div>`)}
@@ -39,7 +49,7 @@ function fold(){
   row.appendChild(t);c.appendChild(body)})}
 
 const _r=render;
-render=function(){_r();avatar();fold()};
+render=function(){_r();avatar();fold();icons()};
 
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
@@ -51,5 +61,5 @@ document.addEventListener('click',e=>{
   UI.gOpen=UI.gOpen||{};UI.gOpen[b.dataset.id]=body.hidden;
   body.hidden=!body.hidden;b.textContent=body.hidden?'\u25be':'\u25b4';b.setAttribute('aria-expanded',String(!body.hidden))}});
 
-avatar();
+avatar();icons();
 })();
