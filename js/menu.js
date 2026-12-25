@@ -1,8 +1,11 @@
-/* ===== Avatar menu on every screen, and collapsible Google accounts in Settings ===== */
+/* ===== Avatar menu on every screen, consistent headers, and collapsible Google accounts in Settings ===== */
 (function(){
 const st=document.createElement('style');
 st.textContent='button.av{border:0;cursor:pointer;font:inherit;font-weight:700;color:#1c2b36;width:44px;height:44px;border-radius:50%;flex:none;margin-left:auto;display:grid;place-items:center}'+
- '.foot{display:none!important}';
+ '.foot{display:none!important}'+
+ '#main>.hd{min-height:56px;align-items:center;flex:none}'+
+ '.hd h1{line-height:1.15}.hd .sub{margin-top:0;line-height:1.2}'+
+ '@media(max-width:700px){#main>.hd h1{flex:1 1 120px}#main>.hd .btn{padding:0 12px}#main>.hd .btn.sq{width:44px;padding:0}}';
 document.head.appendChild(st);
 
 function sheetMenu(){
