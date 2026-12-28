@@ -1,11 +1,13 @@
-/* ===== Lists: drag to reorder, modern look, smooth check-off, scroll position kept ===== */
+/* ===== Lists: drag to reorder, swipe to delete, modern look, smooth check-off, scroll position kept ===== */
 (function(){
 const st=document.createElement('style');
 st.textContent='.gr{margin-left:auto;width:40px;height:44px;flex:none;display:grid;place-items:center;color:var(--mut);font-size:20px;font-style:normal;opacity:.55;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.it.drag{position:relative;z-index:5;transition:none;background:var(--card);border-radius:12px;box-shadow:0 10px 28px #0005}body.dragging{-webkit-user-select:none;user-select:none}'+
 '.tabs{gap:8px;padding:2px 0 4px;flex:none}.tabs .btn{min-height:38px;padding:0 16px;font-size:15px;border-radius:99px}'+
-'.items{flex:0 1 auto;min-height:0;gap:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:auto}'+
+'.items{flex:0 1 auto;min-height:0;gap:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:auto;overflow-x:hidden}'+
 '.items .it{min-height:52px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0 4px 0 16px;gap:14px;font-size:17px}'+
+'.items>.it{position:relative;touch-action:pan-y}'+
 '.items>.it:last-child{border-bottom:0}'+
+'.swd{position:absolute;left:100%;top:0;bottom:0;width:0;background:#e5484d;color:#fff;font-size:15px;font-weight:600;font-style:normal;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;-webkit-user-select:none;user-select:none}'+
 '.it .ck{width:24px;height:24px;border-width:2px;font-size:14px;font-weight:700;transition:background .18s,transform .18s}'+
 '.it.tick .ck{background:var(--acc);transform:scale(1.12)}'+
 '.it.tick span,.it.done span{color:var(--mut);text-decoration:line-through}'+
@@ -62,6 +64,57 @@ document.addEventListener('pointerup',end);
 document.addEventListener('pointercancel',end);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.gr')){e.stopImmediatePropagation();e.preventDefault()}},true);
 
+/* ---------- Swipe left to delete (swipe far to delete at once, or stop halfway and tap Delete) ---------- */
+let SW=null,open=null,swiped=0;
+const OPENW=88,EASE='cubic-bezier(.2,.8,.2,1)';
+function setX(el,dx,anim){
+ el.style.transition=anim?'transform .22s '+EASE:'none';
+ el.style.transform=dx?'translateX('+dx+'px)':'';
+ const r=el.querySelector('.swd');
+ if(r){r.style.transition=anim?'width .22s '+EASE:'none';r.style.width=Math.max(0,-dx)+'px'}}
+function closeRow(el){if(!el)return;setX(el,0,true);if(open===el)open=null}
+function delRow(el){
+ const l=S.lists.find(x=>x.id===UI.list),it=l&&l.items.find(i=>i.id===el.dataset.id);
+ if(!it){closeRow(el);return}
+ open=null;
+ el.style.transition='transform .2s ease,opacity .2s';el.style.transform='translateX(-110%)';el.style.opacity='0';
+ setTimeout(()=>run(()=>api.delItem(l,it)),190)}
+document.addEventListener('pointerdown',e=>{
+ if(D)return;
+ const t=e.target,el=t.closest&&t.closest('.items>.it');
+ if(open&&open!==el&&!(t.closest&&t.closest('.swd')))closeRow(open);
+ if(!el||t.closest('.gr')||t.closest('.swd'))return;
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ SW={el,id:e.pointerId,x:e.clientX,y:e.clientY,base:open===el?-OPENW:0,on:false,dx:0}},true);
+document.addEventListener('pointermove',e=>{
+ if(!SW||e.pointerId!==SW.id)return;
+ const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
+ if(!SW.on){
+  if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){SW=null;return}
+  if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2)return;
+  SW.on=true;try{SW.el.setPointerCapture(e.pointerId)}catch(x){}}
+ e.preventDefault();
+ const w=SW.el.offsetWidth,x=Math.min(0,Math.max(-w,SW.base+dx));
+ SW.dx=x;setX(SW.el,x,false)},{passive:false});
+function swEnd(e){
+ if(!SW||e.pointerId!==SW.id)return;
+ const s=SW;SW=null;if(!s.on)return;
+ swiped=Date.now();
+ try{s.el.releasePointerCapture(e.pointerId)}catch(x){}
+ const w=s.el.offsetWidth,x=s.dx;
+ if(e.type==='pointercancel'){closeRow(s.el);return}
+ if(x<-w*0.55)delRow(s.el);
+ else if(x<-44){setX(s.el,-OPENW,true);open=s.el}
+ else closeRow(s.el)}
+document.addEventListener('pointerup',swEnd);
+document.addEventListener('pointercancel',swEnd);
+document.addEventListener('click',e=>{
+ const t=e.target,r=t.closest&&t.closest('.swd');
+ if(r){e.stopImmediatePropagation();e.preventDefault();delRow(r.parentElement);return}
+ const el=t.closest&&t.closest('.items>.it');
+ if(el&&Date.now()-swiped<350){e.stopImmediatePropagation();e.preventDefault();return}
+ if(open&&el===open){e.stopImmediatePropagation();e.preventDefault();closeRow(open)}},true);
+
 /* Checking an item: show the tick at once, then let the data update catch up. */
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-act=tog]');if(!b)return;
@@ -84,23 +137,25 @@ sbApi.load=async function(){
   if(!r.error&&r.data){const m=new Map(r.data.map(x=>[x.id,x.pos]));
    S.lists.forEach(l=>{l.items.forEach(i=>{const p=m.get(i.id);i.pos=typeof p==='number'?p:i.ts/1000});l.items.sort((a,b)=>a.pos-b.pos)})}}catch(e){}};
 
-/* Handles, kept scroll position, and items sliding to their new place. */
+/* Handles and Delete tabs, kept scroll position, and items sliding to their new place. */
 let last='';
 const key=()=>UI.tab+':'+(UI.list||'');
 const _r=render;
 render=function(){
- if(D)return;
+ if(D||(SW&&SW.on))return;
  const m=$('#main'),same=!!m&&key()===last,ms=same?m.scrollTop:0;
  const bx=same?m.querySelector('.items'):null,is=bx?bx.scrollTop:0;
  const old=new Map();
  if(same&&UI.tab==='lists')m.querySelectorAll('.items>.it').forEach(x=>old.set(x.dataset.id,x.getBoundingClientRect().top));
+ open=null;
  _r();
  last=key();
  const m2=$('#main');if(!m2)return;
  m2.querySelectorAll('.items>button.it:not([data-g])').forEach(b=>{
   b.dataset.g='1';
   const g=document.createElement('i');g.className='gr';g.setAttribute('role','img');g.setAttribute('aria-label','Drag to reorder');g.textContent='\u2261';
-  b.appendChild(g)});
+  const d=document.createElement('b');d.className='swd';d.setAttribute('aria-hidden','true');d.textContent='Delete';
+  b.appendChild(g);b.appendChild(d)});
  if(same){m2.scrollTop=ms;const b2=m2.querySelector('.items');if(b2)b2.scrollTop=is}
  if(old.size)m2.querySelectorAll('.items>.it').forEach(x=>{
   const o=old.get(x.dataset.id);if(o==null)return;
