@@ -1,8 +1,20 @@
-/* ===== Lists: drag the handle on an item to reorder it ===== */
+/* ===== Lists: drag to reorder, modern look, smooth check-off, scroll position kept ===== */
 (function(){
 const st=document.createElement('style');
-st.textContent='.gr{margin-left:auto;width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--mut);font-size:26px;font-style:normal;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.it.drag{position:relative;z-index:5;transition:none;box-shadow:0 10px 28px #0005}body.dragging{-webkit-user-select:none;user-select:none}';
+st.textContent='.gr{margin-left:auto;width:40px;height:44px;flex:none;display:grid;place-items:center;color:var(--mut);font-size:20px;font-style:normal;opacity:.55;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.it.drag{position:relative;z-index:5;transition:none;background:var(--card);border-radius:12px;box-shadow:0 10px 28px #0005}body.dragging{-webkit-user-select:none;user-select:none}'+
+'.tabs{gap:8px;padding:2px 0 4px;flex:none}.tabs .btn{min-height:38px;padding:0 16px;font-size:15px;border-radius:99px}'+
+'.items{flex:0 1 auto;min-height:0;gap:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:auto}'+
+'.items .it{min-height:52px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0 4px 0 16px;gap:14px;font-size:17px}'+
+'.items>.it:last-child{border-bottom:0}'+
+'.it .ck{width:24px;height:24px;border-width:2px;font-size:14px;font-weight:700;transition:background .18s,transform .18s}'+
+'.it.tick .ck{background:var(--acc);transform:scale(1.12)}'+
+'.it.tick span,.it.done span{color:var(--mut);text-decoration:line-through}'+
+'.it span{transition:color .18s}'+
+'.items .empty{padding:28px 16px}'+
+'.add input,.add .btn{min-height:50px}'+
+'.shop .items .it{min-height:64px;font-size:20px}.shop .ck{width:30px;height:30px;font-size:17px}';
 document.head.appendChild(st);
+
 let D=null;
 const items=box=>[...box.children].filter(x=>x.classList&&x.classList.contains('it'));
 function scroller(el){let p=el.parentElement;while(p&&p!==document.body){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight+1)return p;p=p.parentElement}return null}
@@ -48,8 +60,19 @@ function end(e){
  run(()=>api.moveItem(l,it,pos))}
 document.addEventListener('pointerup',end);
 document.addEventListener('pointercancel',end);
-/* Letting go over the handle should not tick the item. */
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.gr')){e.stopImmediatePropagation();e.preventDefault()}},true);
+
+/* Checking an item: show the tick at once, then let the data update catch up. */
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-act=tog]');if(!b)return;
+ if(b.dataset.go){delete b.dataset.go;return}
+ e.stopImmediatePropagation();e.preventDefault();
+ if(b.dataset.pend)return;
+ b.dataset.pend='1';
+ const on=!b.classList.contains('done');
+ b.classList.toggle('tick',on);b.classList.toggle('done',on);
+ b.setAttribute('aria-checked',String(on));
+ setTimeout(()=>{delete b.dataset.pend;b.dataset.go='1';b.click()},220)},true);
 
 /* Saving the new order */
 sbApi.moveItem=async function(l,i,pos){chk(await sb.from('list_items').update({pos}).eq('id',i.id))};
@@ -61,13 +84,28 @@ sbApi.load=async function(){
   if(!r.error&&r.data){const m=new Map(r.data.map(x=>[x.id,x.pos]));
    S.lists.forEach(l=>{l.items.forEach(i=>{const p=m.get(i.id);i.pos=typeof p==='number'?p:i.ts/1000});l.items.sort((a,b)=>a.pos-b.pos)})}}catch(e){}};
 
-/* Add a handle to every item after each draw (and never redraw in the middle of a drag). */
+/* Handles, kept scroll position, and items sliding to their new place. */
+let last='';
+const key=()=>UI.tab+':'+(UI.list||'');
 const _r=render;
 render=function(){
  if(D)return;
+ const m=$('#main'),same=!!m&&key()===last,ms=same?m.scrollTop:0;
+ const bx=same?m.querySelector('.items'):null,is=bx?bx.scrollTop:0;
+ const old=new Map();
+ if(same&&UI.tab==='lists')m.querySelectorAll('.items>.it').forEach(x=>old.set(x.dataset.id,x.getBoundingClientRect().top));
  _r();
- document.querySelectorAll('#main .items>button.it:not([data-g])').forEach(b=>{
+ last=key();
+ const m2=$('#main');if(!m2)return;
+ m2.querySelectorAll('.items>button.it:not([data-g])').forEach(b=>{
   b.dataset.g='1';
   const g=document.createElement('i');g.className='gr';g.setAttribute('role','img');g.setAttribute('aria-label','Drag to reorder');g.textContent='\u2261';
-  b.appendChild(g)})};
+  b.appendChild(g)});
+ if(same){m2.scrollTop=ms;const b2=m2.querySelector('.items');if(b2)b2.scrollTop=is}
+ if(old.size)m2.querySelectorAll('.items>.it').forEach(x=>{
+  const o=old.get(x.dataset.id);if(o==null)return;
+  const dy=o-x.getBoundingClientRect().top;if(Math.abs(dy)<1)return;
+  x.style.transition='none';x.style.transform='translateY('+dy+'px)';x.getBoundingClientRect();
+  x.style.transition='transform .25s ease';x.style.transform='';
+  setTimeout(()=>{x.style.transition=''},300)})};
 })();
