@@ -1,4 +1,4 @@
-/* ===== Lists: drag to reorder, swipe to delete, collapsed checked items, modern look, smooth check-off, scroll position kept ===== */
+/* ===== Lists: drag to reorder, swipe to delete, collapsed checked items, quick add, modern look, smooth check-off, scroll position kept ===== */
 (function(){
 const st=document.createElement('style');
 st.textContent='.gr{margin-left:auto;width:40px;height:44px;flex:none;display:grid;place-items:center;color:var(--mut);font-size:20px;font-style:normal;opacity:.55;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.it.drag{position:relative;z-index:5;transition:none;background:var(--card);border-radius:12px;box-shadow:0 10px 28px #0005}body.dragging{-webkit-user-select:none;user-select:none}'+
@@ -143,6 +143,40 @@ function doneGroup(m){
  box.insertBefore(h,dn[0]);
  if(!isOpen)dn.forEach(x=>{x.hidden=true})}
 
+/* ---------- Quick add: Return / Done on the keyboard adds the item and keeps the keyboard open ---------- */
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+function decorateRow(b){
+ b.dataset.g='1';
+ const g=document.createElement('i');g.className='gr';g.setAttribute('role','img');g.setAttribute('aria-label','Drag to reorder');g.textContent='\u2261';
+ const d=document.createElement('b');d.className='swd';d.setAttribute('aria-hidden','true');d.textContent='Delete';
+ b.appendChild(g);b.appendChild(d)}
+function addRow(l,id,t){
+ const box=$('#main .items');if(!box||UI.list!==l.id)return;
+ box.querySelectorAll(':scope>.empty,:scope>.alld').forEach(x=>x.remove());
+ const b=document.createElement('button');b.className='it';b.dataset.act='tog';b.dataset.id=id;
+ b.innerHTML='<div class="ck"></div><span></span>';b.querySelector('span').textContent=t;
+ decorateRow(b);
+ box.insertBefore(b,box.querySelector(':scope>.doneh')||null);
+ try{b.scrollIntoView({block:'nearest'})}catch(x){}}
+sbApi.addItem=async function(l,t){
+ const id=uuid(),pos=Date.now()/1000;
+ l.items.push({id,text:t,done:false,ts:Date.now(),by:ME&&ME.id,pos});
+ addRow(l,id,t);
+ chk(await sb.from('list_items').insert({id,list_id:l.id,text:t,pos}))};
+addItem=function(){
+ const i=$('#ni'),t=i&&i.value.trim(),l=S.lists.find(x=>x.id===UI.list);
+ if(!t||!l)return;
+ i.value='';
+ run(()=>api.addItem(l,t))};
+function formify(m){
+ const ad=m.querySelector('.add');
+ if(!ad||ad.tagName==='FORM'||!ad.querySelector('#ni'))return;
+ const f=document.createElement('form');f.className=ad.className;f.setAttribute('action','#');f.noValidate=true;
+ f.addEventListener('submit',ev=>{ev.preventDefault();addItem()});
+ while(ad.firstChild)f.appendChild(ad.firstChild);
+ const bt=f.querySelector('button');if(bt)bt.type='button';
+ ad.replaceWith(f)}
+
 /* Saving the new order */
 sbApi.moveItem=async function(l,i,pos){chk(await sb.from('list_items').update({pos}).eq('id',i.id))};
 mock.moveItem=async function(l,i,pos){i.pos=pos;l.items.sort((a,b)=>a.pos-b.pos);if(this.save)this.save()};
@@ -167,12 +201,9 @@ render=function(){
  _r();
  last=key();
  const m2=$('#main');if(!m2)return;
- m2.querySelectorAll('.items>button.it:not([data-g])').forEach(b=>{
-  b.dataset.g='1';
-  const g=document.createElement('i');g.className='gr';g.setAttribute('role','img');g.setAttribute('aria-label','Drag to reorder');g.textContent='\u2261';
-  const d=document.createElement('b');d.className='swd';d.setAttribute('aria-hidden','true');d.textContent='Delete';
-  b.appendChild(g);b.appendChild(d)});
+ m2.querySelectorAll('.items>button.it:not([data-g])').forEach(decorateRow);
  doneGroup(m2);
+ formify(m2);
  if(same){m2.scrollTop=ms;const b2=m2.querySelector('.items');if(b2)b2.scrollTop=is}
  if(old.size)m2.querySelectorAll('.items>.it').forEach(x=>{
   const o=old.get(x.dataset.id);if(o==null||x.hidden)return;
