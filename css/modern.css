@@ -74,3 +74,9 @@ html[data-theme=dark] .sh{box-shadow:0 -1px 0 var(--line)}
  html{background:var(--bg)}
  body{position:fixed;top:0;right:0;bottom:0;left:0;height:auto;width:100%}
 }
+
+/* iPad and larger: cards keep their natural height (the weather card used to stretch to fill the screen), and the Home screen scrolls if needed */
+@media(min-width:701px){
+ .home{grid-template-rows:none;grid-auto-rows:min-content;align-content:start;overflow-y:auto;-webkit-overflow-scrolling:touch}
+ .home>.hc{overflow:visible}
+}
