@@ -11,7 +11,12 @@ function fx(k,nt){
  let h='';
  const add=(c,s)=>{h+='<i class="'+c+'" style="'+s+'"></i>'};
  if(!nt&&(k==='clear'||k==='partly'))add('sun','');
- if(nt&&(k==='clear'||k==='partly'))for(let i=0;i<30;i++){const s=1+R(i)*2;add('st','left:'+(R(i+7)*100).toFixed(1)+'%;top:'+(R(i+19)*75).toFixed(1)+'%;width:'+s.toFixed(1)+'px;height:'+s.toFixed(1)+'px;'+an(2+R(i+3)*3,R(i)*5))}
+ if(nt&&(k==='clear'||k==='partly')){
+  add('mo','');
+  for(let i=0;i<46;i++){
+   const big=i%9===0,s=big?3+R(i)*1.5:.8+R(i)*1.4,warm=R(i+13)>.72;
+   add('st'+(big?' bg':'')+(warm?' wm':''),'left:'+(R(i+7)*100).toFixed(1)+'%;top:'+(R(i+19)*78).toFixed(1)+'%;width:'+s.toFixed(1)+'px;height:'+s.toFixed(1)+'px;'+an(2.5+R(i+3)*4,R(i)*6))}
+  add('ss','left:'+(8+R(5)*30).toFixed(0)+'%;top:'+(6+R(9)*20).toFixed(0)+'%;'+an(14,3))}
  const nc={partly:3,cloud:5,rain:4,storm:5,snow:4}[k]||0;
  for(let i=0;i<nc;i++){const w=140+R(i+31)*160,g=46+R(i+41)*34;add('cl','top:'+(R(i+11)*70).toFixed(0)+'%;width:'+w.toFixed(0)+'px;height:'+g.toFixed(0)+'px;'+an(70+R(i+5)*60,R(i+2)*100))}
  if(k==='rain'||k==='storm'){const n=k==='storm'?60:46;for(let i=0;i<n;i++)add('rn','left:'+(R(i+60)*110-5).toFixed(1)+'%;height:'+(14+R(i+80)*16).toFixed(0)+'px;opacity:'+(.35+R(i+90)*.5).toFixed(2)+';'+an(.6+R(i+70)*.4,R(i)*3))}
@@ -56,8 +61,16 @@ st.textContent=
  '.wxfx i{position:absolute;display:block;animation-timing-function:linear;animation-iteration-count:infinite}'+
  '.wxfx .sun{right:-30px;top:-40px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,244,190,.95) 0,rgba(255,220,120,.45) 25%,rgba(255,220,120,0) 62%);animation:wxpulse 6s ease-in-out infinite}'+
  '@keyframes wxpulse{50%{transform:scale(1.08);opacity:.85}}'+
- '.wxfx .st{border-radius:50%;background:#fff;animation-name:wxtw;animation-timing-function:ease-in-out}'+
- '@keyframes wxtw{0%,100%{opacity:.2}50%{opacity:1}}'+
+ '.wxfx .st{border-radius:50%;background:#fff;box-shadow:0 0 3px 1px rgba(255,255,255,.55);animation-name:wxtw;animation-timing-function:ease-in-out}'+
+ '.wxfx .st.wm{background:#ffe9b8;box-shadow:0 0 4px 1px rgba(255,214,140,.5)}'+
+ '.wxfx .st.bg{background:#fff;box-shadow:0 0 8px 2px rgba(190,215,255,.7)}'+
+ '.wxfx .st.bg::before,.wxfx .st.bg::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}'+
+ '.wxfx .st.bg::before{width:24px;height:1px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff,rgba(255,255,255,0))}'+
+ '.wxfx .st.bg::after{width:1px;height:24px;background:linear-gradient(180deg,rgba(255,255,255,0),#fff,rgba(255,255,255,0))}'+
+ '@keyframes wxtw{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}'+
+ '.wxfx .mo{right:34px;top:24px;width:44px;height:44px;border-radius:50%;background:transparent;box-shadow:inset -13px -3px 0 0 #f6f1d8,0 0 24px 4px rgba(246,241,216,.25);transform:rotate(-20deg);animation:none}'+
+ '.wxfx .ss{width:80px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);animation-name:wxss}'+
+ '@keyframes wxss{0%,86%{opacity:0;transform:rotate(25deg) translateX(0)}88%{opacity:1}100%{opacity:0;transform:rotate(25deg) translateX(260px)}}'+
  '.wxfx .cl{left:0;border-radius:60px;background:rgba(255,255,255,.2);filter:blur(10px);animation-name:wxcl}'+
  '@keyframes wxcl{from{transform:translateX(-300px)}to{transform:translateX(1200px)}}'+
  '.wxscene[data-night] .wxfx .cl{background:rgba(255,255,255,.08)}'+
@@ -70,7 +83,7 @@ st.textContent=
  '@keyframes wxfg{from{transform:translateX(-6%)}to{transform:translateX(6%)}}'+
  '.wxfx .fh{left:0;top:0;width:100%;height:100%;background:#fff;opacity:0;animation-name:wxfh}'+
  '@keyframes wxfh{0%,90%,100%{opacity:0}92%{opacity:.55}93%{opacity:.05}95%{opacity:.6}97%{opacity:0}}'+
- '@media(prefers-reduced-motion:reduce){.wxfx i{animation:none!important}.wxfx .rn,.wxfx .fl,.wxfx .fh{display:none}}';
+ '@media(prefers-reduced-motion:reduce){.wxfx i{animation:none!important}.wxfx .rn,.wxfx .fl,.wxfx .fh,.wxfx .ss{display:none}}';
 document.head.appendChild(st);
 
 let raf=0;
