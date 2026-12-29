@@ -4,9 +4,33 @@ let loaded=false,preloaded=false,lastTab=UI.tab,ut=0;
 const EMPTY_KEYS=['ni','rq','nn','wxc','np','np2','f1','f2','f3'];
 const soft=()=>{if($('#ov .ov'))return;const a=document.activeElement;if(a&&EMPTY_KEYS.includes(a.id))return;render()};
 
-/* Chores are hidden for now: leave their updates out of What's new. To bring Chores back, undo the hidden bits (see the Chores tab in index.html). */
-const _news=news;
-news=function(){return _news().filter(n=>n.i!=='\u2705')};
+/* ---------- What's new: grouped by list, no chores (hidden for now) ---------- */
+news=function(){
+ const N=[],me=ME&&ME.id,by=id=>ME&&id?nm(id)+': ':'',fresh=x=>x.ts>SEEN&&x.by!==me;
+ S.events.forEach(e=>fresh(e)&&N.push({ts:e.ts,d:e.date,id:e.id+':'+e.ts,i:'\ud83d\udcc5',t:`${by(e.by)}${e.title} \u00b7 ${new Date(e.date+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}`}));
+ S.lists.forEach(l=>{
+  const g={};
+  l.items.forEach(x=>{if(!x.done&&fresh(x))(g[x.by||'']=g[x.by||'']||[]).push(x)});
+  Object.keys(g).forEach(k=>{
+   const a=g[k],ts=Math.max(...a.map(x=>x.ts)),who=k?nm(k)+': ':'';
+   const t=a.length===1?`${a[0].text} on ${l.name}`:`added ${a.length} items to ${l.name} (${a.slice(0,3).map(x=>x.text).join(', ')}${a.length>3?' +'+(a.length-3):''})`;
+   N.push({ts,i:'\ud83d\uded2',t:who+t})})});
+ S.recipes.forEach(r=>fresh(r)&&r.src!=='Sample'&&N.push({ts:r.ts,i:'\ud83c\udf73',t:`${by(r.by)}${r.title}`}));
+ return N.sort((a,b)=>b.ts-a.ts)};
+
+/* The popup is only for events coming up in the next 2 days, and only once per event or edit. Everything else waits in the What's new card. */
+showNews=function(){
+ if(!ME)return;
+ let seen=[];try{seen=JSON.parse(localStorage.getItem('hubPop')||'[]')}catch(e){}
+ const t=ymd(new Date()),lim=ymd(addD(new Date(),2)),N=news().filter(n=>n.d&&n.d>=t&&n.d<=lim&&!seen.includes(n.id));
+ if(!N.length)return;
+ try{localStorage.setItem('hubPop',JSON.stringify(seen.concat(N.map(n=>n.id)).slice(-200)))}catch(e){}
+ sheet(`<h2>Heads up</h2>${N.slice(0,6).map(n=>`<div class="ev">${n.i} ${esc(n.t)} <small>${ago(n.ts)}</small></div>`).join('')}<div class="row"><button class="btn p" data-act="close">Got it</button></div>`)};
+
+/* Small dot on the Home tab when there is something new */
+const dst=document.createElement('style');
+dst.textContent='.t.dot span{position:relative}.t.dot span::after{content:"";position:absolute;top:0;left:calc(50% + 10px);width:10px;height:10px;border-radius:50%;background:var(--hi);border:2px solid var(--card)}';
+document.head.appendChild(dst);
 
 /* ---------- Undo bar ---------- */
 function undo(msg,fn){
@@ -105,7 +129,9 @@ function decorate(){
  document.querySelectorAll('.t span').forEach(s=>s.setAttribute('aria-hidden','true'));
  document.querySelectorAll('.t').forEach(b=>b.classList.contains('on')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  document.querySelectorAll('button.it').forEach(b=>{b.setAttribute('role','checkbox');b.setAttribute('aria-checked',String(b.classList.contains('done')))});
- document.querySelectorAll('#main .empty:not([style])').forEach(x=>x.style.setProperty('--ei',"'"+(EI[UI.tab]||EI.home)+"'"))}
+ document.querySelectorAll('#main .empty:not([style])').forEach(x=>x.style.setProperty('--ei',"'"+(EI[UI.tab]||EI.home)+"'"));
+ const hb=document.querySelector('.t[data-t=home]');
+ if(hb){let n=false;try{n=!!ME&&UI.tab!=='home'&&(news().length>0||(S.notes||[]).some(x=>x.to===ME.id&&!x.read))}catch(e){}hb.classList.toggle('dot',n)}}
 const _r=render;
 render=function(){
  if(UI.tab==='chores')UI.tab='home';
