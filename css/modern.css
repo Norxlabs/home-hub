@@ -69,11 +69,11 @@ html[data-theme=dark] .sh{box-shadow:0 -1px 0 var(--line)}
 /* Loading placeholders */
 .sk{border-radius:10px;background:linear-gradient(90deg,var(--line),color-mix(in srgb,var(--line) 40%,var(--card)),var(--line));background-size:200% 100%;animation:shimmer 1.2s linear infinite}
 
-/* Pin the app to the whole screen on every device so nothing is left below it */
+/* Pin the app to the window on every device */
 html{background:var(--bg)}
 body{position:fixed;top:0;right:0;bottom:0;left:0;height:auto;width:100%}
-/* Installed app: iOS reports the window shorter than the screen by the status bar height, so size the page to the full screen height instead */
-@media(display-mode:standalone){@supports(height:100lvh){body{bottom:auto;height:100lvh}}}
+/* iPhone installed app: iOS gives the page a window shorter than the screen, so the strip below the menu bar is the page background; color it like the menu so the bar looks like it reaches the edge */
+@media(display-mode:standalone) and (max-width:700px){html{background:var(--card)}}
 
 /* iPad and larger: cards keep their natural height (the weather card used to stretch to fill the screen), and the Home screen scrolls if needed */
 @media(min-width:701px){
