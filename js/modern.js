@@ -4,6 +4,10 @@ let loaded=false,preloaded=false,lastTab=UI.tab,ut=0;
 const EMPTY_KEYS=['ni','rq','nn','wxc','np','np2','f1','f2','f3'];
 const soft=()=>{if($('#ov .ov'))return;const a=document.activeElement;if(a&&EMPTY_KEYS.includes(a.id))return;render()};
 
+/* Chores are hidden for now: leave their updates out of What's new. To bring Chores back, undo the hidden bits (see the Chores tab in index.html). */
+const _news=news;
+news=function(){return _news().filter(n=>n.i!=='\u2705')};
+
 /* ---------- Undo bar ---------- */
 function undo(msg,fn){
  const old=$('#utoast');if(old)old.remove();clearTimeout(ut);
@@ -55,10 +59,8 @@ cardNotes=function(){
 function cardSum(){
  const now=new Date(),t=ymd(now),hm=pad(now.getHours())+':'+pad(now.getMinutes());
  const ev=S.events.filter(e=>e.date===t).sort(byTime),nx=ev.find(e=>!e.time||e.time>=hm);
- const mine=S.chores.filter(c=>c.col<2&&(!ME||c.who===ME.name)),due=mine.filter(c=>c.due&&c.due<=t),od=mine.filter(c=>c.due&&c.due<t).length;
  const T=[];
  T.push(['cal','\ud83d\udcc5',nx?(nx.time?fmtT(nx.time)+' \u00b7 ':'')+esc(nx.title):(ev.length?'Done for today':'Free day'),ev.length?ev.length+(ev.length===1?' event today':' events today'):'No events today']);
- T.push(['chores','\u2705',due.length?due.length+' due':(mine.length?mine.length+' open':'All clear'),od?od+' overdue':'Your chores']);
  if(typeof W!=='undefined'&&W&&W.current)T.push(['weather',WX(W.current.code)[0],deg(W.current.temp),'H '+deg(W.daily[0].hi)+' \u00b7 L '+deg(W.daily[0].lo)]);
  else T.push(['weather','\ud83c\udf24\ufe0f','Weather','Tap to set up']);
  const L=S.lists.find(x=>/grocer/i.test(x.name))||S.lists[0];
@@ -66,9 +68,9 @@ function cardSum(){
  return `<div class="hc wide sumcard"><h3>Today</h3><div class="sumg">${T.map(x=>`<button class="sumt" type="button" data-act="tab" data-t="${x[0]}"><span class="ti" aria-hidden="true">${x[1]}</span><b>${x[2]}</b><small>${x[3]}</small></button>`).join('')}</div></div>`}
 
 /* ---------- Editable home cards (saved per person on this device) ---------- */
-const KEYS=['sum','wx','week','mine','news','notes'];
-const NAMES={sum:'Today',wx:'Weather',week:'This week',mine:'Your chores',news:'What\u2019s new',notes:'Notes'};
-const FN={sum:()=>cardSum(),wx:()=>cardWx(),week:()=>cardToday(),mine:()=>cardMine(),news:()=>cardNew(),notes:()=>cardNotes()};
+const KEYS=['sum','wx','week','news','notes'];
+const NAMES={sum:'Today',wx:'Weather',week:'This week',news:'What\u2019s new',notes:'Notes'};
+const FN={sum:()=>cardSum(),wx:()=>cardWx(),week:()=>cardToday(),news:()=>cardNew(),notes:()=>cardNotes()};
 const ckey=()=>'hubCards_'+(ME?ME.id:'x');
 function cfg(){let c={};try{c=JSON.parse(localStorage.getItem(ckey()))||{}}catch(e){}const ord=(c.order||[]).filter(k=>KEYS.includes(k));KEYS.forEach(k=>{if(!ord.includes(k))ord.push(k)});return{order:ord,hide:c.hide||{}}}
 const saveCfg=c=>{try{localStorage.setItem(ckey(),JSON.stringify(c))}catch(e){}};
@@ -106,6 +108,7 @@ function decorate(){
  document.querySelectorAll('#main .empty:not([style])').forEach(x=>x.style.setProperty('--ei',"'"+(EI[UI.tab]||EI.home)+"'"))}
 const _r=render;
 render=function(){
+ if(UI.tab==='chores')UI.tab='home';
  if(UI.tab!=='home')UI.hedit=false;
  _r();
  const m=$('#main');
