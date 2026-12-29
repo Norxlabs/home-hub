@@ -1,8 +1,9 @@
-/* ===== Lists: rename items from the Edit list sheet ===== */
+/* ===== Lists: rename items from the Edit list sheet, and a checkmark to finish editing a row ===== */
 (function(){
 const cur=()=>S.lists.find(x=>x.id===UI.list);
 const st=document.createElement('style');
-st.textContent='.mlist{display:flex;flex-direction:column;gap:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;max-height:46dvh;min-height:0;padding:2px 0}.mhead{display:flex;align-items:center;gap:10px}.mhead h2{flex:1;min-width:0}';
+st.textContent='.mlist{display:flex;flex-direction:column;gap:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;max-height:46dvh;min-height:0;padding:2px 0}.mhead{display:flex;align-items:center;gap:10px}.mhead h2{flex:1;min-width:0}'+
+'.edone{flex:none;width:40px;height:40px;margin-right:6px;border-radius:50%;background:var(--acc);color:#fff;font-size:20px;font-weight:700;display:grid;place-items:center}';
 document.head.appendChild(st);
 
 sheetManage=function(l){
@@ -35,4 +36,14 @@ document.addEventListener('click',e=>{
  closeSheet();
  if(ch.length)run(async()=>{for(const [i,t] of ch){i.text=t;await api.updateItem(l,i,t)}});
  else render()});
+
+/* A checkmark on the right of a row being edited saves it. */
+new MutationObserver(()=>{
+ document.querySelectorAll('.it.editing:not([data-x])').forEach(row=>{
+  row.dataset.x='1';
+  const inp=row.querySelector('input');if(!inp)return;
+  const b=document.createElement('button');b.type='button';b.className='edone';b.setAttribute('aria-label','Save');b.textContent='\u2713';
+  b.addEventListener('mousedown',e=>e.preventDefault());
+  b.addEventListener('click',()=>inp.blur());
+  row.appendChild(b)})}).observe(document.body,{childList:true,subtree:true});
 })();
