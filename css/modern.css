@@ -72,6 +72,8 @@ html[data-theme=dark] .sh{box-shadow:0 -1px 0 var(--line)}
 /* Pin the app to the whole screen on every device so nothing is left below it */
 html{background:var(--bg)}
 body{position:fixed;top:0;right:0;bottom:0;left:0;height:auto;width:100%}
+/* Installed app: iOS reports the window shorter than the screen by the status bar height, so size the page to the full screen height instead */
+@media(display-mode:standalone){@supports(height:100lvh){body{bottom:auto;height:100lvh}}}
 
 /* iPad and larger: cards keep their natural height (the weather card used to stretch to fill the screen), and the Home screen scrolls if needed */
 @media(min-width:701px){
