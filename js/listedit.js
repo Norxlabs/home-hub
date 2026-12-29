@@ -1,11 +1,14 @@
 /* ===== Lists: rename items from the Edit list sheet ===== */
 (function(){
 const cur=()=>S.lists.find(x=>x.id===UI.list);
+const st=document.createElement('style');
+st.textContent='.mlist{display:flex;flex-direction:column;gap:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;max-height:46dvh;min-height:0;padding:2px 0}.mhead{display:flex;align-items:center;gap:10px}.mhead h2{flex:1;min-width:0}';
+document.head.appendChild(st);
 
 sheetManage=function(l){
- sheet(`<h2>Edit list</h2><div class="row"><input id="f1" value="${esc(l.name)}" aria-label="List name" style="flex:1;min-width:160px"><button class="btn p" data-act="renameList">Rename</button></div>
- ${l.items.map(i=>`<div class="ev row" style="align-items:center;flex-wrap:nowrap"><input class="ie" data-id="${i.id}" value="${esc(i.text)}" aria-label="Item" enterkeyhint="done" style="flex:1;min-width:0;min-height:48px"><button class="btn sq" data-act="delItem" data-id="${i.id}" aria-label="Remove">\u2715</button></div>`).join('')||'<div class="empty">No items.</div>'}
- <div class="row"><button class="btn" data-act="clearDone">Clear checked</button><button class="btn" data-act="delListAsk">Delete list</button><button class="btn p" data-act="saveItems">Done</button></div>`)};
+ sheet(`<div class="mhead"><h2>Edit list</h2><button class="btn p" data-act="saveItems">Done</button></div><div class="row"><input id="f1" value="${esc(l.name)}" aria-label="List name" style="flex:1;min-width:160px"><button class="btn" data-act="renameList">Rename</button></div>
+ <div class="mlist">${l.items.map(i=>`<div class="ev row" style="align-items:center;flex-wrap:nowrap"><input class="ie" data-id="${i.id}" value="${esc(i.text)}" aria-label="Item" enterkeyhint="done" style="flex:1;min-width:0;min-height:48px"><button class="btn sq" data-act="delItem" data-id="${i.id}" aria-label="Remove">\u2715</button></div>`).join('')||'<div class="empty">No items.</div>'}</div>
+ <div class="row"><button class="btn" data-act="clearDone">Clear checked</button><button class="btn" data-act="delListAsk">Delete list</button></div>`)};
 
 sbApi.updateItem=async function(l,i,t){chk(await sb.from('list_items').update({text:t}).eq('id',i.id))};
 mock.updateItem=async function(l,i,t){i.text=t;if(this.save)this.save()};
