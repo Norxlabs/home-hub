@@ -1,6 +1,6 @@
-/* ===== Modern layer: instant updates, undo, today summary, editable home cards, note reactions, shopping mode, fast start, accessibility ===== */
+/* ===== Modern layer: instant updates, undo, today summary, editable home cards, note reactions, fast start, accessibility ===== */
 (function(){
-let loaded=false,preloaded=false,lastTab=UI.tab,ut=0,wl=null;
+let loaded=false,preloaded=false,lastTab=UI.tab,ut=0;
 const EMPTY_KEYS=['ni','rq','nn','wxc','np','np2','f1','f2','f3'];
 const soft=()=>{if($('#ov .ov'))return;const a=document.activeElement;if(a&&EMPTY_KEYS.includes(a.id))return;render()};
 
@@ -84,20 +84,6 @@ viewHome=function(){
   return hid?h.replace(/^<div/,'<div data-off="1"'):h}).join('');
  return hd+`<div class="home${ed?' editing':''}">${cards}</div>`};
 
-/* ---------- Shopping mode ---------- */
-const _vl=viewLists;
-viewLists=function(){
- let h=_vl();if(!S.lists.length)return h;
- h=h.replace('<button class="btn" data-act="editList">','<button class="btn'+(UI.shop?' p':'')+'" type="button" data-act="shopMode" aria-pressed="'+(!!UI.shop)+'">'+(UI.shop?'Done':'Shop')+'</button><button class="btn" data-act="editList">');
- if(UI.shop){
-  const l=S.lists.find(x=>x.id===UI.list)||S.lists[0],tot=l.items.length,dn=l.items.filter(i=>i.done).length;
-  const pr=`<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${dn}"><i style="width:${tot?dn/tot*100:0}%"></i></div><small class="pl">${tot?dn+' of '+tot+' in the cart':'Nothing on this list yet'}</small>`;
-  h=h.replace('<div class="items">',pr+'<div class="items">');
-  if(dn)h=h.replace('<div class="add">','<div class="row"><button class="btn" data-act="clearDone">Clear checked ('+dn+')</button></div><div class="add">')}
- return h};
-async function wake(on){try{if(on&&'wakeLock' in navigator)wl=await navigator.wakeLock.request('screen');else if(wl){await wl.release();wl=null}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&UI.shop)wake(true)});
-
 /* ---------- Clicks ---------- */
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
@@ -105,8 +91,7 @@ document.addEventListener('click',e=>{
  if(a==='homeEdit'){UI.hedit=!UI.hedit;render()}
  else if(a==='cardUp'||a==='cardDn'){const c=cfg(),i=c.order.indexOf(id),j=i+(a==='cardUp'?-1:1);if(i>=0&&j>=0&&j<c.order.length){[c.order[i],c.order[j]]=[c.order[j],c.order[i]];saveCfg(c);render()}}
  else if(a==='cardHide'){const c=cfg();c.hide[id]=!c.hide[id];saveCfg(c);render()}
- else if(a==='react'){const n=(S.notes||[]).find(x=>x.id===id);if(n)run(()=>api.reactNote(n,b.dataset.e))}
- else if(a==='shopMode'){UI.shop=!UI.shop;wake(UI.shop);render()}});
+ else if(a==='react'){const n=(S.notes||[]).find(x=>x.id===id);if(n)run(()=>api.reactNote(n,b.dataset.e))}});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-act=signout]')){try{localStorage.removeItem('hubSnap')}catch(x){}}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov .ov'))closeSheet()});
 
@@ -125,7 +110,6 @@ render=function(){
  _r();
  const m=$('#main');
  if(!loaded&&!preloaded)m.innerHTML=skel();
- m.classList.toggle('shop',!!UI.shop&&UI.tab==='lists');
  if(UI.tab!==lastTab){lastTab=UI.tab;m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');setTimeout(()=>m.classList.remove('enter'),450)}
  decorate()};
 new MutationObserver(decorate).observe($('#ov'),{childList:true});
