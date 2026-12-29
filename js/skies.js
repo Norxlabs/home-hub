@@ -7,12 +7,18 @@ function isNight(){
  return a==null||b==null?(d.getHours()<6||d.getHours()>=18):(n<a||n>=b)}
 const R=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const an=(dur,off)=>'animation-duration:'+dur.toFixed(2)+'s;animation-delay:-'+(((Date.now()/1000)+off)%dur).toFixed(2)+'s;';
+/* Moon phase from the date: 0 = new, .25 = first quarter, .5 = full, .75 = last quarter. Reference new moon: Jan 6 2000, 18:14 UTC. */
+function moonPhase(){const p=((Date.now()-Date.UTC(2000,0,6,18,14))/864e5/29.530588853)%1;return p<0?p+1:p}
+function moon(){
+ const p=moonPhase(),q=p<.5?p:1-p,c=Math.cos(2*Math.PI*q),rx=22*Math.abs(c),sw=c>0?0:1,lit=(1-Math.cos(2*Math.PI*p))/2;
+ const svg='<svg viewBox="0 0 44 44" aria-hidden="true"'+(p>.5?' style="transform:scaleX(-1)"':'')+'><circle cx="22" cy="22" r="21.5" fill="rgba(246,241,216,.1)" stroke="rgba(246,241,216,.22)" stroke-width="1"/>'+(lit>.01?'<path d="M22 0A22 22 0 0 1 22 44A'+rx.toFixed(2)+' 22 0 0 '+sw+' 22 0Z" fill="#f6f1d8"/>':'')+'</svg>';
+ return '<i class="mo" style="filter:drop-shadow(0 0 '+(3+9*lit).toFixed(1)+'px rgba(246,241,216,'+(.12+.4*lit).toFixed(2)+'))">'+svg+'</i>'}
 function fx(k,nt){
  let h='';
  const add=(c,s)=>{h+='<i class="'+c+'" style="'+s+'"></i>'};
  if(!nt&&(k==='clear'||k==='partly'))add('sun','');
  if(nt&&(k==='clear'||k==='partly')){
-  add('mo','');
+  h+=moon();
   for(let i=0;i<46;i++){
    const big=i%9===0,s=big?3+R(i)*1.5:.8+R(i)*1.4,warm=R(i+13)>.72;
    add('star'+(big?' starbig':'')+(warm?' starwarm':''),'left:'+(R(i+7)*100).toFixed(1)+'%;top:'+(R(i+19)*78).toFixed(1)+'%;width:'+s.toFixed(1)+'px;height:'+s.toFixed(1)+'px;'+an(2.5+R(i+3)*4,R(i)*6))}
@@ -68,7 +74,8 @@ st.textContent=
  '.wxfx .star.starbig::before{width:24px;height:1px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff,rgba(255,255,255,0))}'+
  '.wxfx .star.starbig::after{width:1px;height:24px;background:linear-gradient(180deg,rgba(255,255,255,0),#fff,rgba(255,255,255,0))}'+
  '@keyframes wxtw{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}'+
- '.wxfx .mo{right:34px;top:24px;width:44px;height:44px;border-radius:50%;background:transparent;box-shadow:inset -13px -3px 0 0 #f6f1d8,0 0 24px 4px rgba(246,241,216,.25);transform:rotate(-20deg);animation:none}'+
+ '.wxfx .mo{right:34px;top:24px;width:44px;height:44px;animation:none}'+
+ '.wxfx .mo svg{display:block;width:100%;height:100%;overflow:visible}'+
  '.wxfx .ss{width:80px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);animation-name:wxss}'+
  '@keyframes wxss{0%,86%{opacity:0;transform:rotate(25deg) translateX(0)}88%{opacity:1}100%{opacity:0;transform:rotate(25deg) translateX(260px)}}'+
  '.wxfx .cl{left:0;border-radius:60px;background:rgba(255,255,255,.2);filter:blur(10px);animation-name:wxcl}'+
