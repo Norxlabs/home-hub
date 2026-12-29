@@ -1,27 +1,54 @@
-/* ===== Avatar menu on every screen, consistent headers, responsive icon buttons, and collapsible Google accounts in Settings ===== */
+/* ===== Avatar menu on every screen, refresh/update, consistent headers, icon buttons, and collapsible Google accounts in Settings ===== */
 (function(){
 const st=document.createElement('style');
 st.textContent='button.av{border:0;cursor:pointer;font:inherit;font-weight:700;color:#1c2b36;width:44px;height:44px;border-radius:50%;flex:none;margin-left:auto;display:grid;place-items:center}'+
  '.foot{display:none!important}'+
  '#main>.hd{min-height:56px;align-items:center;flex:none}'+
  '.hd h1{line-height:1.15}.hd .sub{margin-top:0;line-height:1.2}'+
- '.btn.ico .ic1{font-weight:600}'+
- '@media(max-width:700px){#main>.hd h1{flex:1 1 120px}#main>.hd .btn{padding:0 12px}#main>.hd .btn.sq{width:44px;padding:0}.btn.ico .lb{display:none}.btn.ico .ic1{font-size:26px;line-height:1}#main>.hd .btn.ico{width:44px;padding:0}}';
+ '.btn.sq.ic{font-size:26px;font-weight:500;line-height:1}'+
+ '@media(max-width:700px){#main>.hd h1{flex:1 1 120px}#main>.hd .btn{padding:0 12px}#main>.hd .btn.sq{width:44px;padding:0}}';
 document.head.appendChild(st);
 
-/* Header buttons: icon only on phones, icon plus word on large screens. */
-const ICONS={addEv:['+','Event','Add event'],addChore:['+','Chore','Add chore'],addList:['+','List','Add list'],addRecipe:['+','Recipe','Add recipe'],editList:['\u270e','Edit','Edit list']};
+/* Tidy the address after a refresh. */
+try{const q=new URLSearchParams(location.search);if(q.has('r')){q.delete('r');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch(e){}
+
+/* Header buttons become icons: + to add, a pencil to edit. */
+const ICONS={addEv:['+','Add event'],addChore:['+','Add chore'],addList:['+','Add list'],addRecipe:['+','Add recipe'],editList:['\u270e','Edit list']};
 function icons(){
  document.querySelectorAll('#main .hd [data-act]').forEach(b=>{
   const m=ICONS[b.dataset.act];if(!m||b.dataset.ic)return;
-  b.dataset.ic='1';b.classList.add('ico');
-  b.innerHTML='<span class="ic1">'+m[0]+'</span><span class="lb"> '+m[1]+'</span>';
-  b.setAttribute('aria-label',m[2])})}
+  b.dataset.ic='1';b.textContent=m[0];b.classList.add('sq','ic');b.setAttribute('aria-label',m[1])})}
 let raf=0;
 new MutationObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(icons)}).observe(document.body,{childList:true,subtree:true});
 
+/* ---------- Refresh: fetch the newest code and clear saved copies (your sign-in and data stay) ---------- */
+async function refreshApp(){
+ toast('Updating\u2026',6000);
+ try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs){try{await r.update()}catch(e){}}}}catch(e){}
+ try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+ const u=new URL(location.href);u.searchParams.set('r',Date.now());
+ location.replace(u.toString())}
+
+/* ---------- Update prompt: notice when a newer build is published ---------- */
+let nagged=false;
+async function checkUpdate(){
+ if(nagged||!navigator.onLine)return;
+ try{
+  const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});
+  const t=await r.text(),m=t.match(/id="ver">([^<]+)</),cur=$('#ver')&&$('#ver').textContent;
+  if(!m||!cur||m[1]===cur)return;
+  nagged=true;
+  const old=$('#utoast');if(old)old.remove();
+  const d=document.createElement('div');d.id='utoast';d.setAttribute('role','status');
+  d.innerHTML='<span>A new version is ready</span><button type="button">Update</button>';
+  d.lastChild.onclick=refreshApp;
+  document.body.appendChild(d)}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+setTimeout(checkUpdate,8000);setInterval(checkUpdate,6e5);
+
 function sheetMenu(){
- sheet(`<h2>${esc(ME.name)}</h2><small style="color:var(--mut)">${esc((SESSION&&SESSION.user.email)||'')}</small><div class="row"><button class="btn p" data-act="mset">Settings</button><button class="btn" data-act="signout">Sign out</button><button class="btn" data-act="close">Close</button></div>`)}
+ const v=$('#ver')?$('#ver').textContent:'';
+ sheet(`<h2>${esc(ME.name)}</h2><small style="color:var(--mut)">${esc((SESSION&&SESSION.user.email)||'')}</small><div class="row"><button class="btn p" data-act="mset">Settings</button><button class="btn" data-act="refreshApp">Refresh app</button><button class="btn" data-act="signout">Sign out</button><button class="btn" data-act="close">Close</button></div>${v?`<small style="color:var(--mut)">${esc(v)}</small>`:''}`)}
 
 function avatar(){
  if(!ME)return;
@@ -57,6 +84,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act;
  if(a==='menu'&&ME)sheetMenu();
+ else if(a==='refreshApp')refreshApp();
  else if(a==='mset'){closeSheet();UI.tab='settings';render()}
  else if(a==='gfold'){
   const body=b.closest('.hc').querySelector('.gbody');if(!body)return;
