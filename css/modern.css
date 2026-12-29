@@ -69,14 +69,20 @@ html[data-theme=dark] .sh{box-shadow:0 -1px 0 var(--line)}
 /* Loading placeholders */
 .sk{border-radius:10px;background:linear-gradient(90deg,var(--line),color-mix(in srgb,var(--line) 40%,var(--card)),var(--line));background-size:200% 100%;animation:shimmer 1.2s linear infinite}
 
-/* Phones: pin the app to the whole screen so the menu bar reaches the bottom */
-@media(max-width:700px){
- html{background:var(--bg)}
- body{position:fixed;top:0;right:0;bottom:0;left:0;height:auto;width:100%}
-}
+/* Pin the app to the whole screen on every device so nothing is left below it */
+html{background:var(--bg)}
+body{position:fixed;top:0;right:0;bottom:0;left:0;height:auto;width:100%}
 
 /* iPad and larger: cards keep their natural height (the weather card used to stretch to fill the screen), and the Home screen scrolls if needed */
 @media(min-width:701px){
  .home{grid-template-rows:none;grid-auto-rows:min-content;align-content:start;overflow-y:auto;-webkit-overflow-scrolling:touch}
  .home>.hc{overflow:visible}
+ #rail{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+ #main{padding-bottom:max(28px,env(safe-area-inset-bottom))}
+}
+
+/* Installed app on iPad: leave room under the status bar at the top */
+@media(min-width:701px) and (display-mode:standalone){
+ #rail{padding-top:max(48px,calc(env(safe-area-inset-top) + 16px))}
+ #main{padding-top:max(48px,calc(env(safe-area-inset-top) + 20px))}
 }
