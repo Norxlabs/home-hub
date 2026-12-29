@@ -58,7 +58,7 @@ html[data-theme=dark] .sh{box-shadow:0 -1px 0 var(--line)}
 .rx{margin-top:8px}
 .rxb{min-height:44px;padding:0 14px;font-size:22px}
 
-/* Shopping mode */
+/* Shopping mode (removed) */
 .prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;flex:none}
 .prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
 .pl{color:var(--mut);flex:none}
@@ -68,3 +68,9 @@ html[data-theme=dark] .sh{box-shadow:0 -1px 0 var(--line)}
 
 /* Loading placeholders */
 .sk{border-radius:10px;background:linear-gradient(90deg,var(--line),color-mix(in srgb,var(--line) 40%,var(--card)),var(--line));background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+
+/* Phones: pin the app to the whole screen so the menu bar reaches the bottom */
+@media(max-width:700px){
+ html{background:var(--bg)}
+ body{position:fixed;top:0;right:0;bottom:0;left:0;height:auto;width:100%}
+}
