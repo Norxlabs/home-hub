@@ -1,4 +1,4 @@
-/* ===== Lists: drag to reorder, swipe to delete, collapsed checked items, quick add, modern look, smooth check-off, scroll position kept ===== */
+/* ===== Lists: drag to reorder, swipe to delete, tap text to edit, collapsed checked items, quick add, modern look, smooth check-off, scroll position kept ===== */
 (function(){
 const st=document.createElement('style');
 st.textContent='.gr{margin-left:auto;width:40px;height:44px;flex:none;display:grid;place-items:center;color:var(--mut);font-size:20px;font-style:normal;opacity:.55;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.it.drag{position:relative;z-index:5;transition:none;background:var(--card);border-radius:12px;box-shadow:0 10px 28px #0005}body.dragging{-webkit-user-select:none;user-select:none}'+
@@ -7,19 +7,23 @@ st.textContent='.gr{margin-left:auto;width:40px;height:44px;flex:none;display:gr
 '.items .it{min-height:52px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0 4px 0 16px;gap:14px;font-size:17px}'+
 '.items>.it{position:relative;touch-action:pan-y}'+
 '.items>.it:last-child{border-bottom:0}'+
+'.items .it span{flex:1;min-width:0;text-align:left;cursor:text}'+
 '.swd{position:absolute;left:100%;top:0;bottom:0;width:0;background:#e5484d;color:#fff;font-size:15px;font-weight:600;font-style:normal;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;-webkit-user-select:none;user-select:none}'+
 '.doneh{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,var(--card))}.items>.doneh:first-child{border-top:0}.items>.doneh:last-child{border-bottom:0}.doneh button{min-height:44px;padding:0 16px;color:var(--mut);font-size:15px;font-weight:600}.doneh button:first-child{flex:1;text-align:left}'+
 '.alld{padding:22px 16px;color:var(--mut);text-align:center}'+
-'.it .ck{width:24px;height:24px;border-width:2px;font-size:14px;font-weight:700;transition:background .18s,transform .18s}'+
+'.it .ck{position:relative;width:24px;height:24px;border-width:2px;font-size:14px;font-weight:700;transition:background .18s,transform .18s;cursor:pointer}'+
+'.it .ck::after{content:"";position:absolute;inset:-11px}'+
 '.it.tick .ck{background:var(--acc);transform:scale(1.12)}'+
+'.it.done .ck{background:var(--acc)}'+
 '.it.tick span,.it.done span{color:var(--mut);text-decoration:line-through}'+
 '.it span{transition:color .18s}'+
+'.it.editing{display:flex;align-items:center}.it.editing .ei{flex:1;min-width:0;min-height:44px;margin:4px 8px 4px 0;font-size:17px;padding:0 12px}'+
 '.items .empty{padding:28px 16px}'+
 '.add input,.add .btn{min-height:50px}'+
 '.shop .items .it{min-height:64px;font-size:20px}.shop .ck{width:30px;height:30px;font-size:17px}';
 document.head.appendChild(st);
 
-let D=null;
+let D=null,EDIT=null;
 const items=box=>[...box.children].filter(x=>x.classList&&x.classList.contains('it'));
 function scroller(el){let p=el.parentElement;while(p&&p!==document.body){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight+1)return p;p=p.parentElement}return null}
 function place(y){
@@ -34,7 +38,7 @@ function place(y){
  el.style.transform='translateY('+(dt-lt)+'px)'}
 
 document.addEventListener('pointerdown',e=>{
- const g=e.target.closest&&e.target.closest('.gr');if(!g||D)return;
+ const g=e.target.closest&&e.target.closest('.gr');if(!g||D||EDIT)return;
  const el=g.closest('.it');if(!el)return;
  e.preventDefault();
  try{g.setPointerCapture(e.pointerId)}catch(x){}
@@ -85,7 +89,7 @@ document.addEventListener('pointerdown',e=>{
  if(D)return;
  const t=e.target,el=t.closest&&t.closest('.items>.it');
  if(open&&open!==el&&!(t.closest&&t.closest('.swd')))closeRow(open);
- if(!el||t.closest('.gr')||t.closest('.swd'))return;
+ if(!el||el.classList.contains('editing')||t.closest('.gr')||t.closest('.swd'))return;
  if(e.pointerType==='mouse'&&e.button!==0)return;
  SW={el,id:e.pointerId,x:e.clientX,y:e.clientY,base:open===el?-OPENW:0,on:false,dx:0}},true);
 document.addEventListener('pointermove',e=>{
@@ -117,11 +121,30 @@ document.addEventListener('click',e=>{
  if(el&&Date.now()-swiped<350){e.stopImmediatePropagation();e.preventDefault();return}
  if(open&&el===open){e.stopImmediatePropagation();e.preventDefault();closeRow(open)}},true);
 
-/* Checking an item: show the tick at once, then let the data update catch up. */
+/* ---------- Tap the circle to check an item; tap the text to edit its name ---------- */
+function editRow(b){
+ if(EDIT)return;
+ const l=S.lists.find(x=>x.id===UI.list),it=l&&l.items.find(i=>i.id===b.dataset.id);if(!it)return;
+ EDIT={id:it.id};
+ const row=document.createElement('div');row.className='it editing'+(it.done?' done':'');row.dataset.id=it.id;
+ row.innerHTML='<div class="ck">'+(it.done?'\u2713':'')+'</div><input class="ei" aria-label="Item name" enterkeyhint="done">';
+ const inp=row.querySelector('input');inp.value=it.text;
+ b.replaceWith(row);
+ inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(x){}
+ let fin=false;
+ const done=save=>{
+  if(fin)return;fin=true;EDIT=null;
+  const v=inp.value.trim();
+  if(save&&v&&v!==it.text){it.text=v;run(()=>api.updateItem(l,it,v))}else render()};
+ inp.addEventListener('blur',()=>done(true));
+ inp.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();inp.blur()}
+  else if(e.key==='Escape'){inp.value=it.text;inp.blur()}})}
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-act=tog]');if(!b)return;
  if(b.dataset.go){delete b.dataset.go;return}
  e.stopImmediatePropagation();e.preventDefault();
+ if(!e.target.closest('.ck')){editRow(b);return}
  if(b.dataset.pend)return;
  b.dataset.pend='1';
  const on=!b.classList.contains('done');
@@ -192,7 +215,7 @@ let last='';
 const key=()=>UI.tab+':'+(UI.list||'');
 const _r=render;
 render=function(){
- if(D||(SW&&SW.on))return;
+ if(D||EDIT||(SW&&SW.on))return;
  const m=$('#main'),same=!!m&&key()===last,ms=same?m.scrollTop:0;
  const bx=same?m.querySelector('.items'):null,is=bx?bx.scrollTop:0;
  const old=new Map();
