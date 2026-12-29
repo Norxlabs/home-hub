@@ -1,4 +1,4 @@
-/* ===== Lists: drag to reorder, swipe to delete, modern look, smooth check-off, scroll position kept ===== */
+/* ===== Lists: drag to reorder, swipe to delete, collapsed checked items, modern look, smooth check-off, scroll position kept ===== */
 (function(){
 const st=document.createElement('style');
 st.textContent='.gr{margin-left:auto;width:40px;height:44px;flex:none;display:grid;place-items:center;color:var(--mut);font-size:20px;font-style:normal;opacity:.55;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.it.drag{position:relative;z-index:5;transition:none;background:var(--card);border-radius:12px;box-shadow:0 10px 28px #0005}body.dragging{-webkit-user-select:none;user-select:none}'+
@@ -8,6 +8,8 @@ st.textContent='.gr{margin-left:auto;width:40px;height:44px;flex:none;display:gr
 '.items>.it{position:relative;touch-action:pan-y}'+
 '.items>.it:last-child{border-bottom:0}'+
 '.swd{position:absolute;left:100%;top:0;bottom:0;width:0;background:#e5484d;color:#fff;font-size:15px;font-weight:600;font-style:normal;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;-webkit-user-select:none;user-select:none}'+
+'.doneh{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,var(--card))}.items>.doneh:first-child{border-top:0}.items>.doneh:last-child{border-bottom:0}.doneh button{min-height:44px;padding:0 16px;color:var(--mut);font-size:15px;font-weight:600}.doneh button:first-child{flex:1;text-align:left}'+
+'.alld{padding:22px 16px;color:var(--mut);text-align:center}'+
 '.it .ck{width:24px;height:24px;border-width:2px;font-size:14px;font-weight:700;transition:background .18s,transform .18s}'+
 '.it.tick .ck{background:var(--acc);transform:scale(1.12)}'+
 '.it.tick span,.it.done span{color:var(--mut);text-decoration:line-through}'+
@@ -24,7 +26,7 @@ function place(y){
  const el=D.el,box=D.box;
  el.style.transform='none';
  let lt=el.getBoundingClientRect().top;const dt=y-D.off,center=dt+el.offsetHeight/2,done=el.classList.contains('done');
- const sibs=items(box).filter(x=>x!==el&&x.classList.contains('done')===done);
+ const sibs=items(box).filter(x=>x!==el&&!x.hidden&&x.classList.contains('done')===done);
  let next=null;
  for(const s of sibs){const r=s.getBoundingClientRect();if(r.top+r.height/2>center){next=s;break}}
  const want=next||(sibs.length?sibs[sibs.length-1].nextSibling:el.nextSibling);
@@ -127,6 +129,20 @@ document.addEventListener('click',e=>{
  b.setAttribute('aria-checked',String(on));
  setTimeout(()=>{delete b.dataset.pend;b.dataset.go='1';b.click()},220)},true);
 
+/* Checked items stay tucked away until you open the Checked row. */
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-act=doneTog]');if(!b)return;
+ UI.doneOpen=UI.doneOpen||{};UI.doneOpen[UI.list]=!UI.doneOpen[UI.list];render()});
+function doneGroup(m){
+ const box=m.querySelector('.items');if(!box||UI.tab!=='lists')return;
+ const dn=[...box.querySelectorAll(':scope>.it.done')];if(!dn.length)return;
+ const isOpen=!!(UI.doneOpen&&UI.doneOpen[UI.list]);
+ if(!box.querySelector(':scope>.it:not(.done)')){const a=document.createElement('div');a.className='alld';a.textContent='All done';box.insertBefore(a,dn[0])}
+ const h=document.createElement('div');h.className='doneh';
+ h.innerHTML='<button type="button" data-act="doneTog" aria-expanded="'+isOpen+'">'+(isOpen?'\u25be':'\u25b8')+' Checked ('+dn.length+')</button>'+(isOpen?'<button type="button" data-act="clearDone">Clear</button>':'');
+ box.insertBefore(h,dn[0]);
+ if(!isOpen)dn.forEach(x=>{x.hidden=true})}
+
 /* Saving the new order */
 sbApi.moveItem=async function(l,i,pos){chk(await sb.from('list_items').update({pos}).eq('id',i.id))};
 mock.moveItem=async function(l,i,pos){i.pos=pos;l.items.sort((a,b)=>a.pos-b.pos);if(this.save)this.save()};
@@ -156,9 +172,10 @@ render=function(){
   const g=document.createElement('i');g.className='gr';g.setAttribute('role','img');g.setAttribute('aria-label','Drag to reorder');g.textContent='\u2261';
   const d=document.createElement('b');d.className='swd';d.setAttribute('aria-hidden','true');d.textContent='Delete';
   b.appendChild(g);b.appendChild(d)});
+ doneGroup(m2);
  if(same){m2.scrollTop=ms;const b2=m2.querySelector('.items');if(b2)b2.scrollTop=is}
  if(old.size)m2.querySelectorAll('.items>.it').forEach(x=>{
-  const o=old.get(x.dataset.id);if(o==null)return;
+  const o=old.get(x.dataset.id);if(o==null||x.hidden)return;
   const dy=o-x.getBoundingClientRect().top;if(Math.abs(dy)<1)return;
   x.style.transition='none';x.style.transform='translateY('+dy+'px)';x.getBoundingClientRect();
   x.style.transition='transform .25s ease';x.style.transform='';
