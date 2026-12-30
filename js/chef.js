@@ -1,6 +1,6 @@
-/* ===== Meals tab: AI helper (Gemini through the "ai" Supabase function), weekly plan and screenshot imports. Tastes live in Settings. ===== */
+/* ===== Meals tab: AI helper (Gemini through the "ai" Supabase function), a simple daily meal plan and screenshot imports. Tastes live in Settings. ===== */
 (function(){
-const MEALS=['breakfast','lunch','dinner'],MN={breakfast:'Breakfast',lunch:'Lunch',dinner:'Dinner'};
+const SLOTS=['dinner','lunch'];
 const CATS=[['likes','Likes'],['dislikes','Dislikes'],['allergies','Allergies'],['cookbooks','Cookbooks']];
 let busy=false,pend={},CHAT=[],chatUid=null,gl='';
 UI.msub='plan';UI.pw=0;
@@ -72,13 +72,13 @@ function viewMeals(){
  return head('Meals','')+tabs+(s==='ask'?askHtml():planHtml())}
 
 function planHtml(){
- const by={};(S.plan||[]).forEach(p=>{by[p.date+'|'+p.meal]=p});
+ const by={};(S.plan||[]).forEach(p=>{(by[p.date]=by[p.date]||[]).push(p)});
  const base=addD(new Date(),UI.pw*7),today=ymd(new Date());let days='';
  for(let i=0;i<7;i++){
-  const d=ymd(addD(base,i));
-  days+='<div class="hc"><h3>'+(d===today?'Today \u00b7 ':'')+dlab(d)+'</h3>'+MEALS.map(m=>{
-   const p=by[d+'|'+m];
-   return '<button class="it" data-act="cfpick" data-d="'+d+'" data-m="'+m+'"><small class="lab" style="width:84px;margin:0">'+MN[m]+'</small><span style="flex:1'+(p?'':';color:var(--mut)')+'">'+(p?esc(p.title):'Add')+'</span></button>'}).join('')+'</div>'}
+  const d=ymd(addD(base,i)),L=(by[d]||[]).slice().sort((a,b)=>SLOTS.indexOf(a.meal)-SLOTS.indexOf(b.meal)),free=SLOTS.find(s=>!L.some(p=>p.meal===s));
+  days+='<div class="hc"><h3>'+(d===today?'Today \u00b7 ':'')+dlab(d)+'</h3>'+
+   L.map(p=>'<button class="it" data-act="cfpick" data-d="'+d+'" data-m="'+p.meal+'"><span style="flex:1">'+esc(p.title)+'</span></button>').join('')+
+   (L.length<2&&free?'<button class="it" data-act="cfpick" data-d="'+d+'" data-m="'+free+'"><span style="flex:1;color:var(--mut)">+ Add a meal</span></button>':'')+'</div>'}
  return '<div class="cbar"><button class="btn sq" data-act="cfnav" data-n="-1" aria-label="Previous week">\u2039</button><button class="btn sq" data-act="cfnav" data-n="1" aria-label="Next week">\u203a</button><span class="gap"></span><button class="btn p" data-act="cfplan">Plan with AI</button></div><div class="cwrap">'+days+'<button class="btn" data-act="cfgro">Grocery list for this week</button></div>'}
 
 function bubble(m,i){
@@ -95,24 +95,6 @@ function askHtml(){
  return '<div class="cht" id="aichat">'+(CHAT.length?CHAT.map(bubble).join(''):'<div class="csub" style="padding:8px">Ask what to eat or what to buy for a meal. Tap + to send a screenshot of a recipe or a grocery list.</div>')+'</div>'+quick+
   '<div class="add"><button class="btn sq" data-act="cfattach" aria-label="Add a screenshot">+</button><input id="aiq" placeholder="Ask about meals and groceries" enterkeyhint="send" autocomplete="off"><button class="btn p" data-act="cfsend">Send</button></div>'}
 
-/* ---------- Settings card: tastes and chat history ---------- */
-function chips(c,list,own){
- return list.length?'<div class="cw">'+list.map((t,i)=>'<span class="xchip">'+esc(t)+(own?'<button data-act="cfpdel" data-c="'+c+'" data-i="'+i+'" aria-label="Remove '+esc(t)+'">\u00d7</button>':'')+'</span>').join('')+'</div>':'<small class="csub">None yet</small>'}
-function tastesCard(){
- const me=mineRow();
- let h='<div class="hc"><h3>Food tastes</h3><small class="csub">The AI avoids everything on both of your dislikes and never suggests an allergy. You can also say "I hate cilantro" in Meals, then Ask, and it will offer to save it.</small>'+
-  CATS.map(([k,n])=>'<div class="lab">'+n+'</div>'+chips(k,arr(me[k]),true)).join('')+
-  '<div class="add" style="margin-top:8px"><select id="cfcat" style="width:auto;flex:none;min-height:56px">'+CATS.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select><input id="aip" placeholder="Add one" enterkeyhint="done" autocomplete="off"><button class="btn p" data-act="cfpadd">Add</button></div></div>';
- PROF.filter(p=>p.id!==ME.id).forEach(p=>{
-  const f=(S.food||[]).find(x=>x.user_id===p.id)||{};
-  h+='<div class="hc"><h3>'+esc(p.name)+'\u2019s tastes</h3>'+CATS.map(([k,n])=>'<div class="lab">'+n+'</div>'+chips(k,arr(f[k]),false)).join('')+'</div>'});
- h+='<div class="hc"><h3>AI helper</h3><small class="csub">Questions, recipes and grocery screenshots you send are processed by Google Gemini on its free tier. Chat history is saved so it can remember context.</small><div class="row"><button class="btn" data-act="cfwipe">Clear my AI chat history</button></div></div>';
- return h}
-const _vs=viewSettings;
-viewSettings=function(){
- const h=_vs();if(!ME||!ok())return h;
- return h.slice(0,h.lastIndexOf('</div>'))+tastesCard()+'</div>'};
-
 /* ---------- Sheets ---------- */
 function groSheet(items,title,note){
  if(!items.length){toast('Nothing to add');return}
@@ -121,9 +103,10 @@ function groSheet(items,title,note){
  sheet('<h2>'+esc(title)+'</h2>'+(note?'<small class="csub">'+esc(note)+'</small>':'')+'<small class="csub">Edit or delete lines, then pick a list.</small><textarea id="cg1" rows="10">'+esc(items.join('\n'))+'</textarea><div class="row" id="cgl">'+Ls.map(l=>'<button class="btn'+(l.id===gl?' p':'')+'" data-act="cflist" data-id="'+l.id+'">'+esc(l.name)+'</button>').join('')+'</div><div class="row"><button class="btn p" data-act="cfadd">Add to list</button><button class="btn" data-act="close">Cancel</button></div>')}
 
 function planSheet(plan,reply){
+ plan=arr(plan).filter(p=>p&&p.date&&p.title);
  if(!plan.length){closeSheet();toast(reply?String(reply).slice(0,140):'No plan came back. Try again.',8000);return}
  pend.plan=plan;
- sheet('<h2>Review the plan</h2>'+(reply?'<small class="csub">'+clean(reply)+'</small>':'')+'<div class="items" style="flex:none;max-height:44dvh">'+plan.slice().sort((a,b)=>(a.date+a.meal).localeCompare(b.date+b.meal)).map(p=>'<div class="it"><small class="lab" style="width:96px;margin:0">'+dlab(p.date)+'<br>'+(MN[p.meal]||p.meal)+'</small><span style="flex:1">'+esc(p.title)+'</span></div>').join('')+'</div><small class="csub">Saving replaces anything already planned in those slots.</small><div class="row"><button class="btn p" data-act="cfplanok">Save to plan</button><button class="btn" data-act="close">Cancel</button></div>')}
+ sheet('<h2>Review the plan</h2>'+(reply?'<small class="csub">'+clean(reply)+'</small>':'')+'<div class="items" style="flex:none;max-height:44dvh">'+plan.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(p=>'<div class="it"><small class="lab" style="width:96px;margin:0">'+dlab(p.date)+'</small><span style="flex:1">'+esc(p.title)+'</span></div>').join('')+'</div><small class="csub">Saving replaces any meals already planned on those days.</small><div class="row"><button class="btn p" data-act="cfplanok">Save to plan</button><button class="btn" data-act="close">Cancel</button></div>')}
 
 function recipeSheet(j){
  sheet('<h2>Save this recipe?</h2><input id="cr1" placeholder="Title" value="'+esc(j.title)+'"><div class="add"><input id="cr2" type="number" inputmode="numeric" placeholder="Minutes" value="'+(j.time||'')+'"><input id="cr3" placeholder="Source" value="'+esc(j.source||'Screenshot')+'"></div><div class="lab">Ingredients (one per line)</div><textarea id="cr4" rows="6">'+esc(arr(j.ing).join('\n'))+'</textarea><div class="lab">Steps (one per line)</div><textarea id="cr5" rows="8">'+esc(arr(j.steps).join('\n'))+'</textarea><div class="row"><button class="btn p" data-act="cfrecsave">Save recipe</button><button class="btn" data-act="close">Cancel</button></div>')}
@@ -174,7 +157,7 @@ H.cfsub=b=>{UI.msub=b.dataset.id;UI.recipe=null;render();if(UI.msub==='ask')toBo
 H.cfnav=b=>{UI.pw=Math.max(0,Math.min(7,UI.pw+(+b.dataset.n)));render()};
 H.cfpick=b=>{
  const d=b.dataset.d,m=b.dataset.m,p=(S.plan||[]).find(x=>x.date===d&&x.meal===m);
- sheet('<h2>'+MN[m]+' \u00b7 '+dlab(d)+'</h2><input id="cf1" placeholder="What are you having?" value="'+esc(p?p.title:'')+'"><select id="cf2"><option value="">Or pick a saved recipe</option>'+(S.recipes||[]).slice().sort((x,y)=>x.title.localeCompare(y.title)).map(r=>'<option value="'+r.id+'"'+(p&&p.recipe_id===r.id?' selected':'')+'>'+esc(r.title)+'</option>').join('')+'</select><div class="row"><button class="btn p" data-act="cfset" data-d="'+d+'" data-m="'+m+'">Save</button>'+(p?'<button class="btn" data-act="cfclr" data-d="'+d+'" data-m="'+m+'">Clear</button>':'')+'<button class="btn" data-act="close">Cancel</button></div>')};
+ sheet('<h2>'+(p?'Edit meal':'Add a meal')+' \u00b7 '+dlab(d)+'</h2><input id="cf1" placeholder="What are you having?" value="'+esc(p?p.title:'')+'"><select id="cf2"><option value="">Or pick a saved recipe</option>'+(S.recipes||[]).slice().sort((x,y)=>x.title.localeCompare(y.title)).map(r=>'<option value="'+r.id+'"'+(p&&p.recipe_id===r.id?' selected':'')+'>'+esc(r.title)+'</option>').join('')+'</select><div class="row"><button class="btn p" data-act="cfset" data-d="'+d+'" data-m="'+m+'">Save</button>'+(p?'<button class="btn" data-act="cfclr" data-d="'+d+'" data-m="'+m+'">Remove</button>':'')+'<button class="btn" data-act="close">Cancel</button></div>')};
 H.cfset=b=>{
  const t=$('#cf1').value.trim(),rid=$('#cf2').value,r=(S.recipes||[]).find(x=>x.id===rid),title=t||(r&&r.title);
  if(!title)return toast('Type a meal or pick a recipe');
@@ -184,21 +167,25 @@ H.cfclr=b=>{
  run(async()=>{const r=await sb.from('meal_plan').delete().eq('date',d).eq('meal',m);if(r.error)throw r.error})};
 H.cfplan=()=>{
  if(!need())return;
- pend.meals='dinner';
- sheet('<h2>Plan with AI</h2><small class="csub">It uses your saved recipes and both of your tastes. You review it before anything is saved.</small><div class="row" id="cfm">'+[['dinner','Dinners'],['lunch,dinner','Lunch + dinner'],['breakfast,lunch,dinner','All meals']].map(([k,n])=>'<button class="btn'+(k===pend.meals?' p':'')+'" data-act="cfmeals" data-id="'+k+'">'+n+'</button>').join('')+'</div><textarea id="cfp" rows="3">Quick weeknights, a bit more time on the weekend. Use my saved recipes when they fit.</textarea><div class="row"><button class="btn p" data-act="cfplango">Make a plan</button><button class="btn" data-act="close">Cancel</button></div>')};
-H.cfmeals=b=>{pend.meals=b.dataset.id;document.querySelectorAll('#cfm .btn').forEach(x=>x.classList.toggle('p',x===b))};
+ sheet('<h2>Plan with AI</h2><small class="csub">It uses your saved recipes and both of your tastes. You review it before anything is saved. Change the text to ask for something different, such as two meals a day.</small><textarea id="cfp" rows="4">One dinner idea per day. Quick on weeknights, a bit more time on the weekend. Use my saved recipes when they fit.</textarea><div class="row"><button class="btn p" data-act="cfplango">Make a plan</button><button class="btn" data-act="close">Cancel</button></div>')};
 H.cfplango=async()=>{
- const note=($('#cfp')||{value:''}).value.trim(),start=ymd(addD(new Date(),UI.pw*7)),meals=pend.meals||'dinner';
+ const note=($('#cfp')||{value:''}).value.trim(),start=ymd(addD(new Date(),UI.pw*7));
  sheet('<h2>Planning your week\u2026</h2><small class="csub">This takes a few seconds.</small>');
  try{
-  const j=await ai('chat',{today:ymd(new Date()),message:'Plan '+meals.split(',').join(' and ')+' for 7 days, starting '+start+'. '+note});
-  planSheet(arr(j.plan).filter(p=>MEALS.includes(p.meal)),j.reply)
+  const j=await ai('chat',{today:ymd(new Date()),message:'Plan meals for 7 days, starting '+start+'. One meal per day unless I ask for two, and never more than two. Label every meal "dinner". '+note});
+  planSheet(j.plan,j.reply)
  }catch(e){closeSheet();toast(e.message,7000)}};
 H.cfplanok=()=>{
- const rows=arr(pend.plan).filter(p=>MEALS.includes(p.meal)).map(p=>({date:p.date,meal:p.meal,title:p.title,recipe_id:p.recipe_id||null}));
+ const by={};
+ arr(pend.plan).forEach(p=>{const l=by[p.date]=by[p.date]||[];if(l.length<2)l.push(p)});
+ const dates=Object.keys(by),rows=[];
+ dates.forEach(d=>by[d].forEach((p,i)=>rows.push({date:d,meal:SLOTS[i],title:p.title,recipe_id:p.recipe_id||null})));
  closeSheet();if(!rows.length)return;
  UI.tab='meals';UI.msub='plan';
- run(async()=>{const r=await sb.from('meal_plan').upsert(rows,{onConflict:'date,meal'});if(r.error)throw r.error;toast('Plan saved')})};
+ run(async()=>{
+  const d=await sb.from('meal_plan').delete().in('date',dates);if(d.error)throw d.error;
+  const r=await sb.from('meal_plan').insert(rows);if(r.error)throw r.error;
+  toast('Plan saved')})};
 H.cfgro=async()=>{
  if(!need())return;
  const base=addD(new Date(),UI.pw*7),from=ymd(base),to=ymd(addD(base,6)),ms=(S.plan||[]).filter(p=>p.date>=from&&p.date<=to);
@@ -236,7 +223,7 @@ H.cfsend=()=>{const i=$('#aiq');if(i){const t=i.value;i.value='';send(t)}};
 H.cfquick=b=>send(b.dataset.q);
 H.cfwipe=()=>{CHAT=[];run(async()=>{await sb.from('food_chat').delete().eq('user_id',ME.id);toast('Chat history cleared')})};
 H.cfgrochat=b=>{const m=CHAT[+b.dataset.i];if(m)groSheet(arr(m.groceries),'Groceries from chat')};
-H.cfplanchat=b=>{const m=CHAT[+b.dataset.i];if(m)planSheet(arr(m.plan).filter(p=>MEALS.includes(p.meal)),'')};
+H.cfplanchat=b=>{const m=CHAT[+b.dataset.i];if(m)planSheet(m.plan,'')};
 H.cfremchat=b=>{
  const m=CHAT[+b.dataset.i];if(!m)return;
  const me=mineRow(),r=m.remember||{},o={};
