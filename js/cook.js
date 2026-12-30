@@ -1,6 +1,8 @@
-/* ===== Cooking tools: a simple timer (set minutes, press Go), a keep-screen-on switch, and the New recipe sheet ===== */
+/* ===== Cooking tools: a simple timer, a keep-screen-on switch, and the New recipe sheet (photo, pasted image or link) ===== */
 (function(){
 UI.tmMin=10;
+const arr=v=>Array.isArray(v)?v:[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const st=document.createElement('style');
 st.textContent='.mawk{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 16px;min-height:60px;flex:none}'+
  '.mawk b{display:block}'+
@@ -8,13 +10,108 @@ st.textContent='.mawk{display:flex;align-items:center;justify-content:space-betw
  '.mtc{display:flex;align-items:center;gap:8px}'+
  '.mtmi{width:76px;min-height:48px;padding:0;text-align:center;font-size:22px;font-weight:700}'+
  '.mtm .btn{min-height:48px}'+
- '.mscan{min-height:60px;font-size:18px;width:100%}';
+ '#cfacts{display:flex;flex-direction:column;gap:10px}'+
+ '.mnrb{display:flex;gap:8px}.mnrb .btn.p{flex:1}.mnrb input{flex:1;min-width:0}'+
+ '#cfst{min-height:22px}';
 document.head.appendChild(st);
 
-/* ---------- New recipe: start from a photo, or type it in ---------- */
+/* ---------- New recipe: stays open while the AI reads a photo, a pasted image or a link ---------- */
+let nrBusy=false,nrTok=0;
+const nrOpen=()=>!!document.getElementById('cfnru');
+const okAI=()=>api===sbApi&&!!ME;
+function nrWork(on,msg,err){
+ const a=document.getElementById('cfacts');
+ if(a){a.style.opacity=on?'.5':'';a.style.pointerEvents=on?'none':''}
+ const s=document.getElementById('cfst');if(!s)return;
+ s.classList.toggle('warn',!!err);
+ s.innerHTML=on?'<span class="mtrow"><span class="mdots"><i></i><i></i><i></i></span><span>'+esc(msg)+'</span></span>':esc(msg)}
+
 sheetRecipe=function(){
- const imp=CONFIG.IMPORT_URL?'<span class="ms-l">Or paste links</span><div class="row"><textarea id="f0" placeholder="Paste Half Baked Harvest or Magnolia links, one per line" style="flex:1;min-width:220px;min-height:90px"></textarea><button class="btn p" data-act="import">Import</button></div>':'';
- sheet('<h2>New recipe</h2><button type="button" class="btn p mscan" data-act="cfscan" data-id="recipe">Add from a photo or screenshot</button><small class="csub">The AI reads it, names it, and fills in the ingredients and steps. You check it before it is saved.</small>'+imp+'<span class="ms-l">Or type it in</span><input id="f1" placeholder="Recipe name"><textarea id="f2" placeholder="Ingredients, one per line"></textarea><textarea id="f3" placeholder="Steps, one per line"></textarea><div class="row"><button class="btn p" data-act="saveRecipe">Save recipe</button><button class="btn" data-act="close">Cancel</button></div>')};
+ nrTok++;nrBusy=false;
+ sheet('<h2>New recipe</h2><div id="cfacts"><div class="mnrb"><button type="button" class="btn p" data-act="cfnrimg">Photo or screenshot</button><button type="button" class="btn" data-act="cfnrpaste">Paste</button></div><div class="mnrb"><input id="cfu1" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Or paste a recipe link"><button type="button" class="btn" data-act="cfnrurl">Read</button></div></div>'+
+  '<div id="cfst" class="csub">The AI reads it, names it, and fills in the details below. You check everything before saving.</div><input type="hidden" id="cfnru" value="">'+
+  '<span class="ms-l">Recipe</span><input id="f1" placeholder="Recipe name"><div class="add"><input id="cfm" inputmode="numeric" placeholder="Minutes"><input id="cfs" placeholder="Source"></div><textarea id="f2" placeholder="Ingredients, one per line"></textarea><textarea id="f3" placeholder="Steps, one per line"></textarea>'+
+  '<div class="row"><button class="btn p" data-act="cfnrsave">Save recipe</button><button class="btn" data-act="close">Cancel</button></div>')};
+
+function shrink(file){
+ return new Promise((res,rej)=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{
+   const s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));
+   c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+   res({mime:'image/jpeg',data:c.toDataURL('image/jpeg',.82).split(',')[1]})};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Could not open that image.'))};
+  im.src=u})}
+async function post(route,body){
+ let r;
+ try{r=await fetch(CONFIG.SUPABASE_URL+'/functions/v1/ai/'+route,{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token,apikey:CONFIG.SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)})}
+ catch(e){throw new Error('Could not reach the AI helper. Check your connection.')}
+ const j=await r.json().catch(()=>null);
+ if(!r.ok)throw new Error((j&&j.error)||'The AI helper could not start that (server code '+r.status+').');
+ return j||{}}
+async function jobRow(id){
+ try{const x=await sb.from('ai_jobs').select('status,result,error,created_at').eq('id',id).maybeSingle();return x.error?null:x.data}catch(e){return null}}
+async function waitJob(id){
+ let miss=0;
+ for(;;){
+  const d=await jobRow(id);
+  if(d){
+   miss=0;
+   if(d.status==='done')return d.result;
+   if(d.status==='error')throw new Error(d.error||'The AI helper could not read that.');
+   if(Date.now()-new Date(d.created_at).getTime()>240000)throw new Error('That took too long. Try again in a minute.')
+  }else if(++miss>40)throw new Error('Lost contact with the server. Check your connection and try again.');
+  await sleep(2000)}}
+async function aiCall(route,body){const j=await post(route,body);return j.job?waitJob(j.job):j}
+
+async function nrRun(msg,src,fn){
+ if(nrBusy)return;
+ if(!okAI())return toast('Sign in to use this');
+ const t=nrTok;nrBusy=true;nrWork(true,msg);
+ try{
+  const j=await fn();
+  if(t!==nrTok||!nrOpen())return;
+  if(!j.found){nrWork(false,'I could not find a recipe there. Try a clearer photo or another link.',true);return}
+  const v=(id,x)=>{const e=document.getElementById(id);if(e)e.value=x};
+  v('f1',j.title);v('cfm',j.time||'');v('cfs',j.source||src);v('f2',arr(j.ing).join('\n'));v('f3',arr(j.steps).join('\n'));v('cfnru',j.url||'');
+  nrWork(false,'Done. Check the details below, then save.')
+ }catch(e){
+  if(t===nrTok&&nrOpen())nrWork(false,e.message||'Could not read that.',true)
+ }finally{if(t===nrTok)nrBusy=false}}
+const readImage=f=>nrRun('Reading your recipe image','Photo',async()=>{const im=await shrink(f);return aiCall('recipe-image',{image:im.data,mime:im.mime})});
+function readUrl(){
+ const i=document.getElementById('cfu1');let u=((i&&i.value)||'').trim();
+ if(!u)return toast('Paste a recipe link first');
+ if(!/^https?:\/\//i.test(u))u='https://'+u;
+ nrRun('Reading that page','',()=>aiCall('recipe-url',{url:u}))}
+function nrText(t){
+ const m=String(t||'').match(/https?:\/\/\S+/);
+ if(!m)return toast('Copy an image or a recipe link first.');
+ const i=document.getElementById('cfu1');if(i)i.value=m[0];
+ readUrl()}
+async function nrClip(){
+ try{
+  const items=await navigator.clipboard.read();
+  for(const it of items){const ty=it.types.find(x=>/^image\//.test(x));if(ty){readImage(await it.getType(ty));return}}
+  for(const it of items){if(it.types.includes('text/plain')){nrText(await(await it.getType('text/plain')).text());return}}
+  toast('Nothing to paste. Copy an image or a link first.')
+ }catch(e){
+  try{nrText(await navigator.clipboard.readText())}
+  catch(e2){toast('Could not read the clipboard. Press and hold in the link box and choose Paste.',6000)}}}
+function nrPick(){
+ let f=document.getElementById('cfnf');
+ if(!f){f=document.createElement('input');f.type='file';f.accept='image/*';f.id='cfnf';f.hidden=true;f.addEventListener('change',()=>{const x=f.files&&f.files[0];if(x)readImage(x)});document.body.appendChild(f)}
+ f.value='';f.click()}
+
+document.addEventListener('paste',e=>{
+ if(!nrOpen())return;
+ const cd=e.clipboardData;if(!cd)return;
+ const f=[...(cd.files||[])].find(x=>/^image\//.test(x.type));
+ if(f){e.preventDefault();readImage(f);return}
+ if(e.target&&e.target.id==='cfu1')setTimeout(()=>{const v=(e.target.value||'').trim();if(/^https?:\/\/\S+$/i.test(v))readUrl()},60)});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target&&e.target.id==='cfu1'){e.preventDefault();readUrl()}});
 
 /* ---------- Keep the screen on ---------- */
 let wl=null,wlP=null;
@@ -72,7 +169,19 @@ document.addEventListener('click',e=>{
   const on=!awakeOn();
   try{localStorage.setItem('hubAwake',on?'1':'0')}catch(err){}
   render();
-  if(on)wlGet().then(ok=>{if(!ok)toast('The device would not allow it. On iPhone and iPad the Home Screen app needs iOS 18.4 or newer.',7000)})}});
+  if(on)wlGet().then(ok=>{if(!ok)toast('The device would not allow it. On iPhone and iPad the Home Screen app needs iOS 18.4 or newer.',7000)})}
+ else if(a==='cfnrimg')nrPick();
+ else if(a==='cfnrpaste')nrClip();
+ else if(a==='cfnrurl')readUrl();
+ else if(a==='cfnrsave'){
+  const g=id=>{const x=document.getElementById(id);return x?x.value.trim():''};
+  const ln=id=>g(id).split('\n').map(x=>x.trim()).filter(Boolean);
+  const title=g('f1'),steps=ln('f3');
+  if(!title)return toast('Add a recipe name');
+  if(!steps.length)return toast('Add at least one step');
+  const url=g('cfnru'),r={title,ing:ln('f2'),steps,src:g('cfs')||'Mine',url:/^https:\/\//.test(url)?url:'',img:'',time:Math.max(0,Math.min(1440,parseInt(g('cfm'),10)||0)),fav:false,ts:Date.now()};
+  closeSheet();UI.tab='meals';UI.msub='recipes';UI.recipe=null;
+  run(async()=>{await api.addRecipe(r);toast('Recipe saved')})}});
 document.addEventListener('input',e=>{
  if(e.target.id==='cft1'){const n=parseInt(e.target.value,10);if(n>0)UI.tmMin=clamp(n)}});
 
