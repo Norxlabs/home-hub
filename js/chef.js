@@ -2,7 +2,7 @@
 (function(){
 const SLOTS=['dinner','lunch'];
 const CATS=[['likes','Likes'],['dislikes','Dislikes'],['allergies','Allergies'],['cookbooks','Cookbooks']];
-let busy=false,pend={},CHAT=[],chatUid=null,gl='';
+let busy=false,pend={},CHAT=[],chatUid=null,gl='',tk=null;
 UI.msub='plan';UI.pw=0;
 const ok=()=>api===sbApi&&!!ME;
 const need=()=>{if(ok())return true;toast('Sign in to use this');return false};
@@ -16,6 +16,9 @@ const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;retu
 const grad=t=>{const h=hue(t);return 'linear-gradient(135deg,hsl('+h+' 58% 46%),hsl('+((h+35)%360)+' 62% 36%))'};
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
 function keepRender(){const q=$('#aiq'),v=q?q.value:'';render();const n=$('#aiq');if(n&&v)n.value=v}
+const STAGES=[[0,'Reading your tastes and recipes'],[4,'Thinking it through'],[9,'Putting it together'],[16,'Still working, this one is taking a bit longer'],[30,'Almost there']];
+const stage=e=>{let t=STAGES[0][1];STAGES.forEach(s=>{if(e>=s[0])t=s[1]});return t};
+const waitHtml=(t,sub)=>'<div class="trow"><span class="orb"></span><span class="thk"'+(sub?'':' id="aistat"')+'>'+esc(t)+'</span><span class="dots"><i></i><i></i><i></i></span></div><div class="shb"></div>'+(sub?'<small class="csub">'+esc(sub)+'</small>':'');
 
 const st=document.createElement('style');
 st.textContent='[data-t=meals]{--c:#b4440f}'+
@@ -39,7 +42,21 @@ st.textContent='[data-t=meals]{--c:#b4440f}'+
  '.cm{max-width:92%;padding:10px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line);align-self:flex-start;line-height:1.35;user-select:text}'+
  '.cm.user{align-self:flex-end;background:var(--acc);border-color:var(--acc);color:#fff}'+
  '.cm.err{border-color:var(--hi);color:var(--hi)}'+
+ '.cm.think{min-width:240px;border-color:var(--acc)}'+
  '.cm .row{margin-top:8px}.cm .btn{min-height:44px}'+
+ '.trow{display:flex;align-items:center;gap:10px}'+
+ '.orb{width:20px;height:20px;border-radius:50%;flex:none;background:conic-gradient(from 0deg,#7c5cff,#2fc4ff,#ff6bd6,#7c5cff);box-shadow:0 0 14px rgba(124,92,255,.55);animation:orbs 1.6s linear infinite,orbp 1.6s ease-in-out infinite}'+
+ '@keyframes orbs{to{transform:rotate(360deg)}}'+
+ '@keyframes orbp{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}'+
+ '.thk{font-weight:600;background:linear-gradient(90deg,var(--mut) 0%,var(--acc) 50%,var(--mut) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:shim 2s linear infinite}'+
+ 'h2.thk{margin:0}'+
+ '@keyframes shim{0%{background-position:200% 0}100%{background-position:-200% 0}}'+
+ '.dots{display:inline-flex;gap:4px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--acc);animation:dotb 1.2s ease-in-out infinite}'+
+ '.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}'+
+ '@keyframes dotb{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-5px);opacity:1}}'+
+ '.shb{height:4px;border-radius:4px;margin:10px 0 2px;background-color:var(--line);background-image:linear-gradient(90deg,transparent,var(--acc),transparent);background-size:45% 100%;background-repeat:no-repeat;animation:shb 1.4s ease-in-out infinite}'+
+ '@keyframes shb{0%{background-position:-60% 0}100%{background-position:160% 0}}'+
+ '@media(prefers-reduced-motion:reduce){.orb,.thk,.dots i,.shb{animation:none}}'+
  '.cc{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}'+
  '.cc .cl{display:flex;gap:10px;padding:9px 12px;font-size:15px}.cc .cl+.cl{border-top:1px solid var(--line)}'+
  '.cc .cl b{width:58px;flex:none;color:var(--mut);font-weight:600}'+
@@ -135,7 +152,8 @@ function cardsHtml(m,i){
  return h}
 
 function bubble(m,i){
- const x=!m.err&&!m.wait&&m.role==='assistant'?cardsHtml(m,i):'';
+ if(m.wait)return '<div class="cm think">'+waitHtml(stage((Date.now()-m.t0)/1000))+'</div>';
+ const x=!m.err&&m.role==='assistant'?cardsHtml(m,i):'';
  return '<div class="cm '+(m.role==='user'?'user':m.err?'err':'')+'">'+clean(m.text)+x+'</div>'}
 
 function askHtml(){
@@ -195,7 +213,7 @@ function pickImage(kind){
  f.value='';f.click()}
 async function onFile(e){
  const f=e.target.files&&e.target.files[0],kind=pend.kind;if(!f||!kind)return;
- sheet('<h2>Reading your screenshot\u2026</h2><small class="csub">This takes a few seconds.</small>');
+ sheet(waitHtml('Reading your screenshot','This takes a few seconds.'));
  try{
   const im=await shrink(f);
   if(kind==='recipe'){
@@ -207,13 +225,18 @@ async function onFile(e){
  }catch(err){closeSheet();toast(err.message||'Could not read that image.',7000)}}
 
 /* ---------- Chat ---------- */
+function startTick(t0){
+ clearInterval(tk);
+ tk=setInterval(()=>{const s=$('#aistat');if(s)s.textContent=stage((Date.now()-t0)/1000)},1000)}
 async function send(text){
  text=(text||'').trim();if(!text||busy||!need())return;
- busy=true;CHAT.push({role:'user',text},{role:'assistant',text:'Thinking\u2026',wait:true});render();toBottom();
+ const t0=Date.now();
+ busy=true;CHAT.push({role:'user',text},{role:'assistant',text:'',wait:true,t0});render();toBottom();startTick(t0);
  try{
   const j=await ai('chat',{message:text,today:ymd(new Date())});
   CHAT.pop();CHAT.push({role:'assistant',text:j.reply||'',groceries:arr(j.groceries),plan:arr(j.plan),recipes:arr(j.recipes),remember:j.remember||{}})
  }catch(e){CHAT.pop();CHAT.push({role:'assistant',text:e.message||'Something went wrong.',err:true})}
+ clearInterval(tk);
  busy=false;render();toBottom();const q=$('#aiq');if(q)q.focus()}
 
 /* ---------- Actions ---------- */
@@ -261,7 +284,7 @@ H.cfgro=async()=>{
  if(!need())return;
  const base=addD(new Date(),UI.pw*7),from=ymd(base),to=ymd(addD(base,6)),ms=(S.plan||[]).filter(p=>p.date>=from&&p.date<=to);
  if(!ms.length)return toast('Plan some meals first');
- sheet('<h2>Building your list\u2026</h2><small class="csub">This takes a few seconds.</small>');
+ sheet(waitHtml('Building your list','This takes a few seconds.'));
  try{
   const j=await ai('groceries',{today:ymd(new Date()),meals:ms.map(p=>{const r=(S.recipes||[]).find(x=>x.id===p.recipe_id);return{title:p.title,ing:r?arr(r.ing):[]}})});
   closeSheet();groSheet(arr(j.items),'Groceries for this week')
