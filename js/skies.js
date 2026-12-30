@@ -13,6 +13,10 @@ function moon(){
  const p=moonPhase(),q=p<.5?p:1-p,c=Math.cos(2*Math.PI*q),rx=22*Math.abs(c),sw=c>0?0:1,lit=(1-Math.cos(2*Math.PI*p))/2;
  const svg='<svg viewBox="0 0 44 44" aria-hidden="true"'+(p>.5?' style="transform:scaleX(-1)"':'')+'><circle cx="22" cy="22" r="21.5" fill="rgba(246,241,216,.1)" stroke="rgba(246,241,216,.22)" stroke-width="1"/>'+(lit>.01?'<path d="M22 0A22 22 0 0 1 22 44A'+rx.toFixed(2)+' 22 0 0 '+sw+' 22 0Z" fill="#f6f1d8"/>':'')+'</svg>';
  return '<i class="mo" style="filter:drop-shadow(0 0 '+(3+9*lit).toFixed(1)+'px rgba(246,241,216,'+(.12+.4*lit).toFixed(2)+'))">'+svg+'</i>'}
+/* Cloud sizes and how many of each kind. Partly cloudy gets a few distinct white clouds; overcast fills the sky. */
+const NC={partly:4,cloud:8,rain:6,storm:7,snow:5};
+const SZ={partly:[170,120],cloud:[300,170],rain:[260,160],storm:[280,160],snow:[240,140]};
+const TOP={partly:52,cloud:68,rain:40,storm:45,snow:55};
 function fx(k,nt){
  let h='';
  const add=(c,s)=>{h+='<i class="'+c+'" style="'+s+'"></i>'};
@@ -23,8 +27,10 @@ function fx(k,nt){
    const big=i%9===0,s=big?3+R(i)*1.5:.8+R(i)*1.4,warm=R(i+13)>.72;
    add('star'+(big?' starbig':'')+(warm?' starwarm':''),'left:'+(R(i+7)*100).toFixed(1)+'%;top:'+(R(i+19)*78).toFixed(1)+'%;width:'+s.toFixed(1)+'px;height:'+s.toFixed(1)+'px;'+an(2.5+R(i+3)*4,R(i)*6))}
   add('ss','left:'+(8+R(5)*30).toFixed(0)+'%;top:'+(6+R(9)*20).toFixed(0)+'%;'+an(14,3))}
- const nc={partly:3,cloud:5,rain:4,storm:5,snow:4}[k]||0;
- for(let i=0;i<nc;i++){const w=140+R(i+31)*160,g=46+R(i+41)*34;add('cl','top:'+(R(i+11)*70).toFixed(0)+'%;width:'+w.toFixed(0)+'px;height:'+g.toFixed(0)+'px;'+an(70+R(i+5)*60,R(i+2)*100))}
+ const nc=NC[k]||0,sz=SZ[k]||[200,100];
+ for(let i=0;i<nc;i++){
+  const w=sz[0]+R(i+31)*sz[1],g=w*(k==='partly'?.42:.48),t=k==='partly'?4+R(i+11)*TOP[k]:(i/nc)*TOP[k]+R(i+11)*10;
+  add('cl','top:'+t.toFixed(0)+'%;width:'+w.toFixed(0)+'px;height:'+g.toFixed(0)+'px;opacity:'+(.7+R(i+51)*.3).toFixed(2)+';'+an(80+R(i+5)*70,R(i+2)*150))}
  if(k==='rain'||k==='storm'){const n=k==='storm'?60:46;for(let i=0;i<n;i++)add('rn','left:'+(R(i+60)*110-5).toFixed(1)+'%;height:'+(14+R(i+80)*16).toFixed(0)+'px;opacity:'+(.35+R(i+90)*.5).toFixed(2)+';'+an(.6+R(i+70)*.4,R(i)*3))}
  if(k==='snow')for(let i=0;i<40;i++){const s=3+R(i+20)*4;add('fl','left:'+(R(i+60)*100).toFixed(1)+'%;width:'+s.toFixed(1)+'px;height:'+s.toFixed(1)+'px;opacity:'+(.55+R(i+90)*.4).toFixed(2)+';'+an(7+R(i+70)*7,R(i)*10))}
  if(k==='fog')for(let i=0;i<3;i++)add('fg','top:'+(15+i*28)+'%;'+an(14+i*4,i*3));
@@ -42,6 +48,11 @@ function dec(){
  document.querySelectorAll('#main .wxhead:not([data-s]),#main .hc[data-act=tab][data-t=weather]:not([data-s])').forEach(e=>apply(e,W.current.code))}
 
 const G=(a,b,c)=>'linear-gradient(180deg,'+a+' 0%,'+b+' 60%,'+c+' 100%)';
+/* A cloud is a cluster of soft round puffs with a shaded underside, drawn with gradients (no blur filter, so it stays smooth). */
+const PF=(rgb,a)=>'radial-gradient(closest-side,rgba('+rgb+','+a+') 0%,rgba('+rgb+','+(a*.6).toFixed(2)+') 50%,rgba('+rgb+',0) 100%)';
+const PUFFS=[[0,58,42,62],[16,30,44,78],[38,8,48,92],[62,28,40,78],[80,56,38,60],[28,52,50,56]];
+const layer=(rgb,a,dy)=>PUFFS.map(p=>PF(rgb,a)+' '+p[0]+'% '+Math.min(100,p[1]+dy)+'%/'+p[2]+'% '+p[3]+'% no-repeat').join(',');
+const CL=(top,ta,shade,sa)=>'background:'+layer(top,ta,0)+','+layer(shade,sa,16);
 const st=document.createElement('style');
 st.textContent=
  '.wxscene{position:relative;overflow:hidden!important;color:#fff;isolation:isolate;text-shadow:0 1px 3px rgba(0,0,0,.25)}'+
@@ -78,10 +89,18 @@ st.textContent=
  '.wxfx .mo svg{display:block;width:100%;height:100%;overflow:visible}'+
  '.wxfx .ss{width:80px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);animation-name:wxss}'+
  '@keyframes wxss{0%,86%{opacity:0;transform:rotate(25deg) translateX(0)}88%{opacity:1}100%{opacity:0;transform:rotate(25deg) translateX(260px)}}'+
- '.wxfx .cl{left:0;border-radius:60px;background:rgba(255,255,255,.2);filter:blur(10px);animation-name:wxcl}'+
- '@keyframes wxcl{from{transform:translateX(-300px)}to{transform:translateX(1200px)}}'+
- '.wxscene[data-night] .wxfx .cl{background:rgba(255,255,255,.08)}'+
- '.wxscene[data-sky=rain] .wxfx .cl,.wxscene[data-sky=storm] .wxfx .cl{background:rgba(15,22,32,.35)}'+
+ '.wxfx .cl{left:0;animation-name:wxcl}'+
+ '@keyframes wxcl{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}'+
+ '.wxscene[data-sky=partly] .wxfx .cl{'+CL('255,255,255',.95,'150,175,205',.4)+'}'+
+ '.wxscene[data-sky=cloud] .wxfx .cl{'+CL('238,243,248',.85,'96,112,128',.55)+'}'+
+ '.wxscene[data-sky=snow] .wxfx .cl{'+CL('235,242,248',.7,'120,140,158',.4)+'}'+
+ '.wxscene[data-sky=rain] .wxfx .cl{'+CL('150,165,180',.8,'40,52,66',.6)+'}'+
+ '.wxscene[data-sky=storm] .wxfx .cl{'+CL('96,108,124',.85,'18,24,34',.7)+'}'+
+ '.wxscene[data-night][data-sky=partly] .wxfx .cl{'+CL('120,140,175',.55,'40,55,90',.5)+'}'+
+ '.wxscene[data-night][data-sky=cloud] .wxfx .cl{'+CL('110,125,145',.7,'30,40,52',.6)+'}'+
+ '.wxscene[data-night][data-sky=snow] .wxfx .cl{'+CL('140,160,185',.5,'50,65,85',.5)+'}'+
+ '.wxscene[data-night][data-sky=rain] .wxfx .cl{'+CL('70,85,100',.8,'15,22,30',.6)+'}'+
+ '.wxscene[data-night][data-sky=storm] .wxfx .cl{'+CL('50,60,75',.85,'8,12,18',.7)+'}'+
  '.wxfx .rn{top:-40px;width:1.5px;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.75));animation-name:wxrn}'+
  '@keyframes wxrn{from{transform:translate(0,0) rotate(12deg)}to{transform:translate(-110px,540px) rotate(12deg)}}'+
  '.wxfx .fl{top:-10px;border-radius:50%;background:#fff;animation-name:wxsn}'+
