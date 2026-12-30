@@ -87,8 +87,8 @@ st.textContent='.xg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));g
  '.xw{margin-top:auto;width:100%;height:50px}'+
  '.xb{margin-top:auto;width:100%;height:30px}'+
  '.xc{position:absolute;right:12px;top:12px;width:60px;height:60px}'+
- '.xd{position:absolute;right:12px;top:12px;width:80px;height:52px}'+
- '.xm{position:absolute;right:14px;top:14px;width:42px;height:42px}';
+ '.xd{display:block;margin-top:auto;width:86px;height:56px;flex:none}'+
+ '.xm{display:block;margin-top:auto;width:44px;height:44px;flex:none}';
 document.head.appendChild(st);
 const _lw=loadWx;
 loadWx=async function(){await _lw();await loadX();if(UI.tab==='weather'&&!$('#ov .ov')&&!['wxc','ni','rq','nn'].includes(document.activeElement.id))render()};
