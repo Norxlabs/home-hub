@@ -47,7 +47,7 @@ st.textContent='.sset{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrol
 document.head.appendChild(st);
 
 const tile=(n,c)=>'<span class="si" style="background:'+c+'">'+svg(n)+'</span>';
-const row=(id,icon,color,label,val)=>'<button class="sr" data-act="sgo" data-id="'+id+'">'+tile(icon,color)+'<span class="st">'+label+'</span>'+(val?'<span class="sv">'+esc(val)+'</span>':'')+'<span class="sc" aria-hidden="true">\u203a</span></button>';
+const row=(id,icon,color,label,val)=>'<button class="sr" data-act="stgo" data-id="'+id+'">'+tile(icon,color)+'<span class="st">'+label+'</span>'+(val?'<span class="sv">'+esc(val)+'</span>':'')+'<span class="sc" aria-hidden="true">\u203a</span></button>';
 const group=rows=>'<div class="sg">'+rows.join('')+'</div>';
 const theme=()=>{try{return localStorage.getItem('hubTheme')||'auto'}catch(e){return'auto'}};
 const ok=()=>api===sbApi&&!!ME;
@@ -64,7 +64,7 @@ function root(){
  const gv=accts.some(a=>a.last_error)?'Needs attention':accts.length?(cals.some(c=>c.enabled)?'On':'Pick a calendar'):'Off';
  const me=(S.food||[]).find(x=>x.user_id===ME.id)||{},n=CATS.reduce((t,[k])=>t+arr(me[k]).length,0);
  const th=theme(),v=($('#ver')?$('#ver').textContent:'').replace(/^Build\s*/,'');
- return '<div class="sg"><button class="sr pr" data-act="sgo" data-id="account"><span class="sav" style="background:'+pcol(ME.id)+'">'+esc(initial(ME.name))+'</span><span class="st"><b>'+esc(ME.name)+'</b><small class="ss">'+esc(em)+'</small></span><span class="sc" aria-hidden="true">\u203a</span></button></div>'+
+ return '<div class="sg"><button class="sr pr" data-act="stgo" data-id="account"><span class="sav" style="background:'+pcol(ME.id)+'">'+esc(initial(ME.name))+'</span><span class="st"><b>'+esc(ME.name)+'</b><small class="ss">'+esc(em)+'</small></span><span class="sc" aria-hidden="true">\u203a</span></button></div>'+
   group([row('google','cal','#3b82f6','Google Calendar',gv),row('notif','bell','#e5484d','Notifications',notif().s)])+
   group([row('food','food','#e8710a','Food and AI',n?n+' saved':'')])+
   '<div class="sg"><div class="sr">'+tile('moon','#6e56cf')+'<span class="st">Appearance</span></div><div class="sb"><div class="sgm">'+[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>'<button type="button" class="'+(th===k?'on':'')+'" data-act="theme" data-id="'+k+'">'+l+'</button>').join('')+'</div></div></div>'+
@@ -113,7 +113,7 @@ function aPage(){
 function bPage(){
  const v=($('#ver')?$('#ver').textContent:'').replace(/^Build\s*/,'');
  return '<div class="sg"><div class="sr"><span class="st">Build</span><span class="sv">'+esc(v)+'</span></div><button class="sr" data-act="refreshApp"><span class="st">Refresh app</span></button><a class="sr" href="privacy.html" target="_blank" rel="noopener"><span class="st">Privacy policy</span><span class="sc" aria-hidden="true">\u2197</span></a></div>'+
-  '<div class="sg"><button class="sr" data-act="sdiag"><span class="st">Display info</span><span class="sc" aria-hidden="true">'+(UI.sdiag?'\u2304':'\u203a')+'</span></button>'+(UI.sdiag?'<div class="sb"><pre id="dg" style="margin:0;white-space:pre-wrap;font:13px/1.45 ui-monospace,Menlo,monospace;user-select:text">Measuring\u2026</pre></div>':'')+'</div>'}
+  '<div class="sg"><button class="sr" data-act="stdiag"><span class="st">Display info</span><span class="sc" aria-hidden="true">'+(UI.sdiag?'\u2304':'\u203a')+'</span></button>'+(UI.sdiag?'<div class="sb"><pre id="dg" style="margin:0;white-space:pre-wrap;font:13px/1.45 ui-monospace,Menlo,monospace;user-select:text">Measuring\u2026</pre></div>':'')+'</div>'}
 
 const TITLES={google:'Google Calendar',notif:'Notifications',food:'Food and AI',account:'Account',about:'About'};
 const PAGES={google:gPage,notif:nPage,food:fPage,account:aPage,about:bPage};
@@ -121,7 +121,7 @@ const PAGES={google:gPage,notif:nPage,food:fPage,account:aPage,about:bPage};
 viewSettings=function(){
  if(!ME)return '<div class="hd"><button class="btn sq" data-act="tab" data-t="home" aria-label="Back">\u2039</button><h1>Settings</h1></div><div class="empty">Sign in to manage settings.</div>';
  const pg=UI.sset;
- if(pg&&PAGES[pg]&&(pg!=='food'||ok()))return '<div class="hd"><button class="btn sq" data-act="sback" aria-label="Back to Settings">\u2039</button><h1>'+TITLES[pg]+'</h1></div><div class="sset">'+PAGES[pg]()+'</div>';
+ if(pg&&PAGES[pg]&&(pg!=='food'||ok()))return '<div class="hd"><button class="btn sq" data-act="stback" aria-label="Back to Settings">\u2039</button><h1>'+TITLES[pg]+'</h1></div><div class="sset">'+PAGES[pg]()+'</div>';
  return '<div class="hd"><button class="btn sq" data-act="tab" data-t="home" aria-label="Back">\u2039</button><h1>Settings</h1></div><div class="sset">'+root()+'</div>'};
 
 /* Opening Settings always starts on the main list. */
@@ -131,7 +131,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act;
- if(a==='sgo'){UI.sset=b.dataset.id;render();$('#main').scrollTop=0}
- else if(a==='sback'){UI.sset='';render();$('#main').scrollTop=0}
- else if(a==='sdiag'){UI.sdiag=!UI.sdiag;render()}});
+ if(a==='stgo'){UI.sset=b.dataset.id;render();$('#main').scrollTop=0}
+ else if(a==='stback'){UI.sset='';render();$('#main').scrollTop=0}
+ else if(a==='stdiag'){UI.sdiag=!UI.sdiag;render()}});
 })();
