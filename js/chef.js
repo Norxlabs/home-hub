@@ -1,4 +1,4 @@
-/* ===== Meals tab: AI helper (Gemini through the "ai" Supabase function), weekly plan, tastes and screenshot imports ===== */
+/* ===== Meals tab: AI helper (Gemini through the "ai" Supabase function), weekly plan and screenshot imports. Tastes live in Settings. ===== */
 (function(){
 const MEALS=['breakfast','lunch','dinner'],MN={breakfast:'Breakfast',lunch:'Lunch',dinner:'Dinner'};
 const CATS=[['likes','Likes'],['dislikes','Dislikes'],['allergies','Allergies'],['cookbooks','Cookbooks']];
@@ -61,17 +61,15 @@ async function ai(route,body){
  return j}
 
 /* ---------- Views ---------- */
-const _vr0=viewRecipes;
-const _vr=()=>_vr0().replace('<button class="btn p" data-act="addRecipe">','<button class="btn" data-act="cfscan" data-id="recipe">Screenshot</button><button class="btn p" data-act="addRecipe">');
+const _vr=viewRecipes;
 viewRecipes=function(){return UI.tab==='meals'?viewMeals():_vr()};
-const _vl=viewLists;
-viewLists=function(){return _vl().replace('<button class="btn p" data-act="addList">','<button class="btn" data-act="cfscan" data-id="list">Scan list</button><button class="btn p" data-act="addList">')};
 
 function viewMeals(){
  if(!ok())return head('Meals','')+'<div class="csub" style="padding:24px">Sign in to use meal planning and the AI helper.</div>';
- const s=UI.msub,tabs='<div class="tabs">'+[['plan','Plan'],['ask','Ask'],['recipes','Recipes'],['prefs','Tastes']].map(([k,n])=>'<button class="btn'+(s===k?' p':'')+'" data-act="cfsub" data-id="'+k+'">'+n+'</button>').join('')+'</div>';
+ if(UI.msub==='prefs')UI.msub='plan';
+ const s=UI.msub,tabs='<div class="tabs">'+[['plan','Plan'],['ask','Ask'],['recipes','Recipes']].map(([k,n])=>'<button class="btn'+(s===k?' p':'')+'" data-act="cfsub" data-id="'+k+'">'+n+'</button>').join('')+'</div>';
  if(s==='recipes')return tabs+_vr();
- return head('Meals','')+tabs+(s==='ask'?askHtml():s==='prefs'?prefsHtml():planHtml())}
+ return head('Meals','')+tabs+(s==='ask'?askHtml():planHtml())}
 
 function planHtml(){
  const by={};(S.plan||[]).forEach(p=>{by[p.date+'|'+p.meal]=p});
@@ -81,7 +79,7 @@ function planHtml(){
   days+='<div class="hc"><h3>'+(d===today?'Today \u00b7 ':'')+dlab(d)+'</h3>'+MEALS.map(m=>{
    const p=by[d+'|'+m];
    return '<button class="it" data-act="cfpick" data-d="'+d+'" data-m="'+m+'"><small class="lab" style="width:84px;margin:0">'+MN[m]+'</small><span style="flex:1'+(p?'':';color:var(--mut)')+'">'+(p?esc(p.title):'Add')+'</span></button>'}).join('')+'</div>'}
- return '<div class="cbar"><button class="btn sq" data-act="cfnav" data-n="-1" aria-label="Previous week">\u2039</button><button class="btn sq" data-act="cfnav" data-n="1" aria-label="Next week">\u203a</button><span class="gap"></span><button class="btn" data-act="cfgro">Groceries</button><button class="btn p" data-act="cfplan">Plan with AI</button></div><div class="cwrap">'+days+'</div>'}
+ return '<div class="cbar"><button class="btn sq" data-act="cfnav" data-n="-1" aria-label="Previous week">\u2039</button><button class="btn sq" data-act="cfnav" data-n="1" aria-label="Next week">\u203a</button><span class="gap"></span><button class="btn p" data-act="cfplan">Plan with AI</button></div><div class="cwrap">'+days+'<button class="btn" data-act="cfgro">Grocery list for this week</button></div>'}
 
 function bubble(m,i){
  let x='';
@@ -93,22 +91,27 @@ function bubble(m,i){
  return '<div class="cm '+(m.role==='user'?'user':m.err?'err':'')+'">'+clean(m.text)+(x?'<div class="row">'+x+'</div>':'')+'</div>'}
 
 function askHtml(){
- const quick=CHAT.length?'':'<div class="row">'+['What should we eat this week?','What groceries do I need for tacos?','Quick dinner ideas with chicken'].map(q=>'<button class="btn" data-act="cfquick" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>';
- return '<div class="cbar"><button class="btn" data-act="cfscan" data-id="recipe">Recipe screenshot</button><button class="btn" data-act="cfscan" data-id="list">Grocery screenshot</button>'+(CHAT.length?'<span class="gap"></span><button class="btn" data-act="cfnew">New chat</button>':'')+'</div>'+
-  '<div class="cht" id="aichat">'+(CHAT.length?CHAT.map(bubble).join(''):'<div class="csub" style="padding:8px">Ask what to eat, what to buy for a meal, or send a screenshot of a recipe or a grocery list.</div>')+'</div>'+quick+
-  '<div class="add"><input id="aiq" placeholder="Ask about meals and groceries" enterkeyhint="send" autocomplete="off"><button class="btn p" data-act="cfsend">Send</button></div>'}
+ const quick=CHAT.length?'':'<div class="row">'+['What should we eat this week?','What groceries do I need for tacos?'].map(q=>'<button class="btn" data-act="cfquick" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>';
+ return '<div class="cht" id="aichat">'+(CHAT.length?CHAT.map(bubble).join(''):'<div class="csub" style="padding:8px">Ask what to eat or what to buy for a meal. Tap + to send a screenshot of a recipe or a grocery list.</div>')+'</div>'+quick+
+  '<div class="add"><button class="btn sq" data-act="cfattach" aria-label="Add a screenshot">+</button><input id="aiq" placeholder="Ask about meals and groceries" enterkeyhint="send" autocomplete="off"><button class="btn p" data-act="cfsend">Send</button></div>'}
 
+/* ---------- Settings card: tastes and chat history ---------- */
 function chips(c,list,own){
  return list.length?'<div class="cw">'+list.map((t,i)=>'<span class="xchip">'+esc(t)+(own?'<button data-act="cfpdel" data-c="'+c+'" data-i="'+i+'" aria-label="Remove '+esc(t)+'">\u00d7</button>':'')+'</span>').join('')+'</div>':'<small class="csub">None yet</small>'}
-function prefsHtml(){
+function tastesCard(){
  const me=mineRow();
- let h='<div class="cwrap"><small class="csub">The AI avoids everything on both of your dislikes and never suggests an allergy. Say something like "I hate cilantro" in Ask and it will offer to save it, or add things here.</small><div class="hc"><h3>'+esc(ME.name||'You')+' (you)</h3>'+
+ let h='<div class="hc"><h3>Food tastes</h3><small class="csub">The AI avoids everything on both of your dislikes and never suggests an allergy. You can also say "I hate cilantro" in Meals, then Ask, and it will offer to save it.</small>'+
   CATS.map(([k,n])=>'<div class="lab">'+n+'</div>'+chips(k,arr(me[k]),true)).join('')+
   '<div class="add" style="margin-top:8px"><select id="cfcat" style="width:auto;flex:none;min-height:56px">'+CATS.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select><input id="aip" placeholder="Add one" enterkeyhint="done" autocomplete="off"><button class="btn p" data-act="cfpadd">Add</button></div></div>';
  PROF.filter(p=>p.id!==ME.id).forEach(p=>{
   const f=(S.food||[]).find(x=>x.user_id===p.id)||{};
-  h+='<div class="hc"><h3>'+esc(p.name)+'</h3>'+CATS.map(([k,n])=>'<div class="lab">'+n+'</div>'+chips(k,arr(f[k]),false)).join('')+'</div>'});
- return h+'</div>'}
+  h+='<div class="hc"><h3>'+esc(p.name)+'\u2019s tastes</h3>'+CATS.map(([k,n])=>'<div class="lab">'+n+'</div>'+chips(k,arr(f[k]),false)).join('')+'</div>'});
+ h+='<div class="hc"><h3>AI helper</h3><small class="csub">Questions, recipes and grocery screenshots you send are processed by Google Gemini on its free tier. Chat history is saved so it can remember context.</small><div class="row"><button class="btn" data-act="cfwipe">Clear my AI chat history</button></div></div>';
+ return h}
+const _vs=viewSettings;
+viewSettings=function(){
+ const h=_vs();if(!ME||!ok())return h;
+ return h.slice(0,h.lastIndexOf('</div>'))+tastesCard()+'</div>'};
 
 /* ---------- Sheets ---------- */
 function groSheet(items,title,note){
@@ -219,7 +222,10 @@ H.cfadd=()=>{
   for(const t of lines){if(have.has(t.toLowerCase())){skip++;continue}have.add(t.toLowerCase());await api.addItem(L,t);n++}
   UI.list=L.id;
   toast('Added '+n+' to '+L.name+(skip?' ('+skip+' already there)':''))})};
-H.cfscan=b=>pickImage(b.dataset.id);
+H.cfattach=()=>{
+ if(!need())return;
+ sheet('<h2>Send a screenshot</h2><small class="csub">What is in it?</small><div class="row"><button class="btn p" data-act="cfscan" data-id="recipe">A recipe</button><button class="btn p" data-act="cfscan" data-id="list">A grocery list</button><button class="btn" data-act="close">Cancel</button></div>')};
+H.cfscan=b=>{const k=b.dataset.id;closeSheet();pickImage(k)};
 H.cfrecsave=()=>{
  const ln=q=>$(q).value.split('\n').map(x=>x.trim()).filter(Boolean),t=$('#cr1').value.trim();
  if(!t)return toast('Add a title');
@@ -228,7 +234,7 @@ H.cfrecsave=()=>{
  run(async()=>{await api.addRecipe(r);toast('Recipe saved')})};
 H.cfsend=()=>{const i=$('#aiq');if(i){const t=i.value;i.value='';send(t)}};
 H.cfquick=b=>send(b.dataset.q);
-H.cfnew=()=>{CHAT=[];render();run(async()=>{await sb.from('food_chat').delete().eq('user_id',ME.id)})};
+H.cfwipe=()=>{CHAT=[];run(async()=>{await sb.from('food_chat').delete().eq('user_id',ME.id);toast('Chat history cleared')})};
 H.cfgrochat=b=>{const m=CHAT[+b.dataset.i];if(m)groSheet(arr(m.groceries),'Groceries from chat')};
 H.cfplanchat=b=>{const m=CHAT[+b.dataset.i];if(m)planSheet(arr(m.plan).filter(p=>MEALS.includes(p.meal)),'')};
 H.cfremchat=b=>{
@@ -252,10 +258,10 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('change',e=>{
  if(e.target.id==='cf2'){const r=(S.recipes||[]).find(x=>x.id===e.target.value),t=$('#cf1');if(r&&t&&!t.value.trim())t.value=r.title}});
 
-/* Do not redraw the screen while someone is typing in the Meals boxes. */
+/* Do not redraw the screen while someone is typing in the Meals or taste boxes. */
 const _sync=sync;
 sync=async function(){
  const a=document.activeElement;
- if(UI.tab==='meals'&&a&&(a.id==='aiq'||a.id==='aip')){try{await api.load()}catch(e){}return}
+ if(a&&(a.id==='aiq'||a.id==='aip')){try{await api.load()}catch(e){}return}
  return _sync()};
 })();
