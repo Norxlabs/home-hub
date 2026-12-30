@@ -38,19 +38,28 @@ async function setCity(q){
  catch(e){toast('Could not look that up')}}
 const locCard=()=>`<div class="hc"><h3>Location</h3>${WXERR?`<small class="warn">${esc(WXERR)}</small>`:''}<div class="row"><button class="btn" data-act="loc">Use this device’s location</button></div><div class="add"><input id="wxc" placeholder="City, for example Boston" enterkeyhint="search"><button class="btn p" data-act="wxcity">Set city</button></div></div>`;
 const hrCell=(x,lab)=>{const d=new Date(x.t);return `<div><small>${lab||hr(d)}</small><span>${ico(x.code,d.getHours())}</span><em>${x.pop>=20?x.pop+'%':'&nbsp;'}</em><b>${deg(x.temp)}</b></div>`};
+/* Hourly row with Sunrise and Sunset cells dropped in right after the hour each falls in. */
+const sunCell=(s,rise)=>`<div class="sunc"><small>${fmtT(s.slice(11,16))}</small><span>${rise?'🌅':'🌇'}</span><em>&nbsp;</em><b>${rise?'Sunrise':'Sunset'}</b></div>`;
+const hrRow=(hrs,first)=>{
+ const ev=[];W.daily.forEach(d=>{if(d.sunrise)ev.push([d.sunrise,1]);if(d.sunset)ev.push([d.sunset,0])});
+ let h='';
+ hrs.forEach((x,i)=>{
+  h+=hrCell(x,first&&!i?'Now':'');
+  ev.forEach(e=>{const st=new Date(e[0]).getTime();if(st>=x.t&&st<x.t+36e5)h+=sunCell(e[0],e[1])})});
+ return h};
 function viewWeather(){
  if(!W)return `<div class="wxs">${getLoc()&&!WXERR?'<div class="empty">Loading…</div>':''}${locCard()}</div>`;
  const c=W.current,d0=W.daily[0],w=WX(c.code),now=Date.now(),hrs=W.hourly.filter(x=>x.t>now-36e5).slice(0,24);
  const mn=Math.min(...W.daily.map(d=>d.lo)),mx=Math.max(...W.daily.map(d=>d.hi)),sp=(mx-mn)||1;
  return `<div class="wxs"><div class="wxhead"><small>${CONFIG.WEATHER_DEMO?'My Location · sample data':((getLoc()||{}).name||'My Location')}</small><b>${deg(c.temp)}</b><span>${w[0]} ${w[1]}</span><small>H:${deg(d0.hi)}  L:${deg(d0.lo)}</small></div>
- <div class="hc"><h3>Hourly forecast</h3><div class="hrs">${hrs.map((x,i)=>hrCell(x,i?'':'Now')).join('')}</div></div>
+ <div class="hc"><h3>Hourly forecast</h3><div class="hrs">${hrRow(hrs,1)}</div></div>
  <div class="hc"><h3>7-day forecast</h3>${W.daily.map((d,i)=>`<button class="wr" data-act="wday" data-id="${i}"><span class="dn">${i?new Date(d.date+'T12:00').toLocaleDateString(undefined,{weekday:'short'}):'Today'}</span><span class="di">${WX(d.code)[0]}${d.pop>=30?`<em>${d.pop}%</em>`:''}</span><span class="lo">${deg(d.lo)}</span><span class="rb2"><i style="left:${(d.lo-mn)/sp*100}%;width:${Math.max(8,(d.hi-d.lo)/sp*100)}%"></i></span><span class="hi">${deg(d.hi)}</span></button>`).join('')}</div>
  <div class="tiles"><div class="hc"><h3>Feels like</h3><b>${deg(c.feels)}</b></div><div class="hc"><h3>Humidity</h3><b>${Math.round(c.humidity)}%</b></div><div class="hc"><h3>Wind</h3><b>${Math.round(c.wind)} mph</b></div></div>${CONFIG.WEATHER_DEMO?'':locCard()}</div>`}
 function sheetDay(i){
  const d=W.daily[i],hrs=W.hourly.filter(x=>ymd(new Date(x.t))===d.date),t=x=>x?fmtT(x.slice(11,16)):'—',w=WX(d.code);
  sheet(`<h2>${new Date(d.date+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h2>
  <div class="wxn"><span>${w[0]}</span><b>${deg(d.hi)}</b><small>${w[1]}<br>Low ${deg(d.lo)}</small></div>
- <div class="hrs">${hrs.map(x=>hrCell(x)).join('')}</div>
+ <div class="hrs">${hrRow(hrs)}</div>
  <div class="tiles"><div class="hc"><h3>Chance of rain</h3><b>${d.pop}%</b></div><div class="hc"><h3>Wind</h3><b>${Math.round(d.wind)} mph</b></div><div class="hc"><h3>UV index</h3><b>${Math.round(d.uv)}</b></div><div class="hc"><h3>Sunrise</h3><b>${t(d.sunrise)}</b></div><div class="hc"><h3>Sunset</h3><b>${t(d.sunset)}</b></div></div>
  <button class="btn p" data-act="close">Done</button>`)}
 function cardWx(){
