@@ -23,7 +23,7 @@ viewWeather=function(){
  const c=W.current,d0=W.daily[0],w=WX(c.code),now=Date.now(),hrs=W.hourly.filter(x=>x.t>now-36e5).slice(0,24);
  const mn=Math.min(...W.daily.map(d=>d.lo)),mx=Math.max(...W.daily.map(d=>d.hi)),sp=(mx-mn)||1;
  return head+`<div class="wxs"><div class="wxhead" data-sky="${sky(c.code,new Date().getHours())}"><b>${deg(c.temp)}</b><span>${w[0]} ${w[1]}</span><small>H:${deg(d0.hi)}  L:${deg(d0.lo)}</small></div>
- <div class="hc"><h3>Hourly forecast</h3><div class="hrs">${hrs.map((x,i)=>hrCell(x,i?'':'Now')).join('')}</div></div>
+ <div class="hc"><h3>Hourly forecast</h3><div class="hrs">${hrRow(hrs,1)}</div></div>
  <div class="hc"><h3>7-day forecast</h3>${W.daily.map((d,i)=>`<button class="wr" data-act="wday" data-id="${i}"><span class="dn">${i?new Date(d.date+'T12:00').toLocaleDateString(undefined,{weekday:'short'}):'Today'}</span><span class="di">${WX(d.code)[0]}${d.pop>=30?`<em>${d.pop}%</em>`:''}</span><span class="lo">${deg(d.lo)}</span><span class="rb2"><i style="left:${(d.lo-mn)/sp*100}%;width:${Math.max(8,(d.hi-d.lo)/sp*100)}%"></i></span><span class="hi">${deg(d.hi)}</span></button>`).join('')}</div>
  <div class="tiles"><div class="hc"><h3>Feels like</h3><b>${deg(c.feels)}</b></div><div class="hc"><h3>Humidity</h3><b>${Math.round(c.humidity)}%</b></div><div class="hc"><h3>Wind</h3><b>${Math.round(c.wind)} mph</b></div></div></div>`};
 
