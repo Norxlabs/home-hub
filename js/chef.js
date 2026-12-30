@@ -2,11 +2,12 @@
 (function(){
 const SLOTS=['dinner','lunch'];
 const CATS=[['likes','Likes'],['dislikes','Dislikes'],['allergies','Allergies'],['cookbooks','Cookbooks']];
-let busy=false,pend={},CHAT=[],chatUid=null,gl='',tk=null;
+let busy=false,pend={},CHAT=[],chatUid=null,gl='',tk=null,resumed=false;
 UI.msub='plan';UI.pw=0;
 const ok=()=>api===sbApi&&!!ME;
 const need=()=>{if(ok())return true;toast('Sign in to use this');return false};
 const arr=v=>Array.isArray(v)?v:[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const mineRow=()=>(S.food||[]).find(x=>x.user_id===(ME&&ME.id))||{};
 const dlab=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
 const dshort=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric'});
@@ -19,6 +20,10 @@ function keepRender(){const q=$('#aiq'),v=q?q.value:'';render();const n=$('#aiq'
 const STAGES=[[0,'Reading your tastes and recipes'],[4,'Thinking it through'],[9,'Putting it together'],[16,'Still working, this one is taking a bit longer'],[30,'Almost there']];
 const stage=e=>{let t=STAGES[0][1];STAGES.forEach(s=>{if(e>=s[0])t=s[1]});return t};
 const waitHtml=(t,sub)=>'<div class="trow"><span class="orb"></span><span class="thk"'+(sub?'':' id="aistat"')+'>'+esc(t)+'</span><span class="dots"><i></i><i></i><i></i></span></div><div class="shb"></div>'+(sub?'<small class="csub">'+esc(sub)+'</small>':'');
+const jobKey=()=>'hh_job_'+(ME&&ME.id);
+const setJob=o=>{try{localStorage.setItem(jobKey(),JSON.stringify(o))}catch(e){}};
+const clearJob=()=>{try{localStorage.removeItem(jobKey())}catch(e){}};
+const friendly=m=>Object.assign(new Error(m),{friendly:true});
 
 const st=document.createElement('style');
 st.textContent='[data-t=meals]{--c:#b4440f}'+
@@ -95,7 +100,8 @@ async function loadChef(){
   const R=await Promise.all([sb.from('food_profile').select('*'),sb.from('meal_plan').select('*').gte('date',a).lte('date',z).order('date')]);
   if(!R[0].error)S.food=R[0].data||[];
   if(!R[1].error)S.plan=R[1].data||[]
- }catch(e){}}
+ }catch(e){}
+ if(!resumed){resumed=true;setTimeout(resume,400)}}
 async function saveFood(o){
  const m=mineRow(),row={user_id:ME.id,updated_at:new Date().toISOString()};
  CATS.forEach(([k])=>{row[k]=o[k]||arr(m[k])});
@@ -103,13 +109,32 @@ async function saveFood(o){
 async function setSlot(date,meal,title,rid){
  const r=await sb.from('meal_plan').upsert({date,meal,title,recipe_id:rid||null},{onConflict:'date,meal'});if(r.error)throw r.error}
 
-async function ai(route,body){
+/* ---------- AI requests run as background jobs on the server ---------- */
+async function post(route,body){
  let r;
  try{r=await fetch(CONFIG.SUPABASE_URL+'/functions/v1/ai/'+route,{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token,apikey:CONFIG.SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)})}
- catch(e){throw Object.assign(new Error('Could not reach the AI helper. Check your connection.'),{friendly:true})}
- const j=await r.json().catch(()=>({}));
- if(!r.ok)throw Object.assign(new Error(j.error||'The AI helper could not answer.'),{friendly:true});
- return j}
+ catch(e){throw friendly('Could not reach the AI helper. Check your connection.')}
+ const j=await r.json().catch(()=>null);
+ if(!r.ok)throw friendly((j&&j.error)||'The AI helper could not start that (server code '+r.status+').');
+ return j||{}}
+async function jobRow(id){
+ try{const x=await sb.from('ai_jobs').select('status,result,error,created_at').eq('id',id).maybeSingle();return x.error?null:x.data}catch(e){return null}}
+async function waitJob(id){
+ let miss=0;
+ for(;;){
+  const d=await jobRow(id);
+  if(d){
+   miss=0;
+   if(d.status==='done')return d.result;
+   if(d.status==='error')throw friendly(d.error||'The AI helper could not answer.');
+   if(Date.now()-new Date(d.created_at).getTime()>240000)throw friendly('That took too long. Try again in a minute.')
+  }else if(++miss>40)throw friendly('Lost contact with the server while waiting. Check your connection and try again.');
+  await sleep(2000)}}
+async function ai(route,body,onJob){
+ const j=await post(route,body);
+ if(!j.job)return j;
+ if(onJob)onJob(j.job);
+ return waitJob(j.job)}
 
 /* ---------- Views ---------- */
 const _vr=viewRecipes;
@@ -228,16 +253,31 @@ async function onFile(e){
 function startTick(t0){
  clearInterval(tk);
  tk=setInterval(()=>{const s=$('#aistat');if(s)s.textContent=stage((Date.now()-t0)/1000)},1000)}
+async function settle(p){
+ try{
+  const j=await p;
+  CHAT.pop();CHAT.push({role:'assistant',text:j.reply||'',groceries:arr(j.groceries),plan:arr(j.plan),recipes:arr(j.recipes),remember:j.remember||{}})
+ }catch(e){CHAT.pop();CHAT.push({role:'assistant',text:e.message||'Something went wrong.',err:true})}
+ clearJob();clearInterval(tk);busy=false;render();toBottom()}
 async function send(text){
  text=(text||'').trim();if(!text||busy||!need())return;
  const t0=Date.now();
  busy=true;CHAT.push({role:'user',text},{role:'assistant',text:'',wait:true,t0});render();toBottom();startTick(t0);
- try{
-  const j=await ai('chat',{message:text,today:ymd(new Date())});
-  CHAT.pop();CHAT.push({role:'assistant',text:j.reply||'',groceries:arr(j.groceries),plan:arr(j.plan),recipes:arr(j.recipes),remember:j.remember||{}})
- }catch(e){CHAT.pop();CHAT.push({role:'assistant',text:e.message||'Something went wrong.',err:true})}
- clearInterval(tk);
- busy=false;render();toBottom();const q=$('#aiq');if(q)q.focus()}
+ await settle(ai('chat',{message:text,today:ymd(new Date())},id=>setJob({id,text,t0})));
+ const q=$('#aiq');if(q)q.focus()}
+async function resume(){
+ if(busy||!ME)return;
+ let j=null;try{j=JSON.parse(localStorage.getItem(jobKey())||'null')}catch(e){}
+ if(!j||!j.id||Date.now()-j.t0>20*60000){clearJob();return}
+ const row=await jobRow(j.id);
+ if(!row){clearJob();return}
+ if(busy)return;
+ const n=CHAT.length;
+ if(n>=2&&CHAT[n-2].role==='user'&&CHAT[n-2].text===j.text&&CHAT[n-1].role==='assistant'&&!CHAT[n-1].wait)CHAT.splice(n-2,2);
+ busy=true;CHAT.push({role:'user',text:j.text},{role:'assistant',text:'',wait:true,t0:j.t0});
+ try{render();toBottom()}catch(e){}
+ startTick(j.t0);
+ await settle(waitJob(j.id))}
 
 /* ---------- Actions ---------- */
 const H={};
