@@ -17,9 +17,9 @@ const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;retu
 const grad=t=>{const h=hue(t);return 'linear-gradient(135deg,hsl('+h+' 58% 46%),hsl('+((h+35)%360)+' 62% 36%))'};
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
 function keepRender(){const q=$('#aiq'),v=q?q.value:'';render();const n=$('#aiq');if(n&&v)n.value=v}
-const STAGES=[[0,'Reading your tastes and recipes'],[4,'Thinking it through'],[9,'Putting it together'],[16,'Still working, this one is taking a bit longer'],[30,'Almost there']];
-const stage=e=>{let t=STAGES[0][1];STAGES.forEach(s=>{if(e>=s[0])t=s[1]});return t};
-const waitHtml=(t,sub)=>'<div class="trow"><span class="orb"></span><span class="thk"'+(sub?'':' id="aistat"')+'>'+esc(t)+'</span><span class="dots"><i></i><i></i><i></i></span></div><div class="shb"></div>'+(sub?'<small class="csub">'+esc(sub)+'</small>':'');
+const stage=e=>e>=12?'Still working':'';
+const DOTS='<span class="dots"><i></i><i></i><i></i></span>';
+const waitHtml=(t,sub)=>sub?'<h2>'+esc(t)+'</h2><div class="trow">'+DOTS+'</div><small class="csub">'+esc(sub)+'</small>':'<div class="trow">'+DOTS+'<span class="csub" id="aistat">'+esc(t)+'</span></div>';
 const jobKey=()=>'hh_job_'+(ME&&ME.id);
 const setJob=o=>{try{localStorage.setItem(jobKey(),JSON.stringify(o))}catch(e){}};
 const clearJob=()=>{try{localStorage.removeItem(jobKey())}catch(e){}};
@@ -47,21 +47,12 @@ st.textContent='[data-t=meals]{--c:#b4440f}'+
  '.cm{max-width:92%;padding:10px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line);align-self:flex-start;line-height:1.35;user-select:text}'+
  '.cm.user{align-self:flex-end;background:var(--acc);border-color:var(--acc);color:#fff}'+
  '.cm.err{border-color:var(--hi);color:var(--hi)}'+
- '.cm.think{min-width:240px;border-color:var(--acc)}'+
  '.cm .row{margin-top:8px}.cm .btn{min-height:44px}'+
- '.trow{display:flex;align-items:center;gap:10px}'+
- '.orb{width:20px;height:20px;border-radius:50%;flex:none;background:conic-gradient(from 0deg,#7c5cff,#2fc4ff,#ff6bd6,#7c5cff);box-shadow:0 0 14px rgba(124,92,255,.55);animation:orbs 1.6s linear infinite,orbp 1.6s ease-in-out infinite}'+
- '@keyframes orbs{to{transform:rotate(360deg)}}'+
- '@keyframes orbp{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}'+
- '.thk{font-weight:600;background:linear-gradient(90deg,var(--mut) 0%,var(--acc) 50%,var(--mut) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:shim 2s linear infinite}'+
- 'h2.thk{margin:0}'+
- '@keyframes shim{0%{background-position:200% 0}100%{background-position:-200% 0}}'+
- '.dots{display:inline-flex;gap:4px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--acc);animation:dotb 1.2s ease-in-out infinite}'+
- '.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}'+
- '@keyframes dotb{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-5px);opacity:1}}'+
- '.shb{height:4px;border-radius:4px;margin:10px 0 2px;background-color:var(--line);background-image:linear-gradient(90deg,transparent,var(--acc),transparent);background-size:45% 100%;background-repeat:no-repeat;animation:shb 1.4s ease-in-out infinite}'+
- '@keyframes shb{0%{background-position:-60% 0}100%{background-position:160% 0}}'+
- '@media(prefers-reduced-motion:reduce){.orb,.thk,.dots i,.shb{animation:none}}'+
+ '.trow{display:flex;align-items:center;gap:10px;min-height:22px}'+
+ '.dots{display:inline-flex;gap:5px;align-items:center}.dots i{width:8px;height:8px;border-radius:50%;background:var(--mut);animation:dotp 1.3s ease-in-out infinite}'+
+ '.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}'+
+ '@keyframes dotp{0%,70%,100%{opacity:.3;transform:scale(.8)}35%{opacity:1;transform:scale(1)}}'+
+ '@media(prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.7}}'+
  '.cc{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}'+
  '.cc .cl{display:flex;gap:10px;padding:9px 12px;font-size:15px}.cc .cl+.cl{border-top:1px solid var(--line)}'+
  '.cc .cl b{width:58px;flex:none;color:var(--mut);font-weight:600}'+
@@ -177,7 +168,7 @@ function cardsHtml(m,i){
  return h}
 
 function bubble(m,i){
- if(m.wait)return '<div class="cm think">'+waitHtml(stage((Date.now()-m.t0)/1000))+'</div>';
+ if(m.wait)return '<div class="cm">'+waitHtml(stage((Date.now()-m.t0)/1000))+'</div>';
  const x=!m.err&&m.role==='assistant'?cardsHtml(m,i):'';
  return '<div class="cm '+(m.role==='user'?'user':m.err?'err':'')+'">'+clean(m.text)+x+'</div>'}
 
