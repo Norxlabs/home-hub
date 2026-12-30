@@ -10,6 +10,7 @@ const arr=v=>Array.isArray(v)?v:[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const mineRow=()=>(S.food||[]).find(x=>x.user_id===(ME&&ME.id))||{};
 const dlab=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const dlong=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
 const dshort=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric'});
 const clean=t=>esc(String(t).replace(/\*\*/g,'')).replace(/\n/g,'<br>');
 const toBottom=()=>setTimeout(()=>{const c=$('#aichat');if(c)c.scrollTop=c.scrollHeight},40);
@@ -29,20 +30,51 @@ const st=document.createElement('style');
 st.textContent='[data-t=meals]{--c:#b4440f}'+
  'html[data-theme=dark] [data-t=meals]{--c:#ff9a6b}'+
  '@media(prefers-color-scheme:dark){html:not([data-theme=light]) [data-t=meals]{--c:#ff9a6b}}'+
- '.cwrap{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px}.cwrap>*{flex:none}'+
+ '.cwrap{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px}.cwrap>*{flex:none}'+
  '.msg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px;gap:2px;flex:none}'+
  '.msg button{flex:1;min-height:44px;border-radius:11px;font-weight:600;color:var(--mut)}'+
  '.msg button.on{background:var(--acc);color:#fff}'+
  '.wkl{font-size:18px}'+
- '.pd{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}'+
- '.pdd{width:44px;flex:none;text-align:center;line-height:1.1;padding-top:2px}'+
- '.pdd small{display:block;color:var(--mut);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}'+
- '.pdd b{display:grid;place-items:center;width:38px;height:38px;margin:3px auto 0;border-radius:50%;font-size:19px}'+
- '.pd.today .pdd b{background:var(--acc);color:#fff}'+
- '.pdm{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}'+
- '.pm{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border-radius:12px;background:var(--bg);text-align:left;width:100%}'+
- '.pm.add{background:none;border:1px dashed var(--line);color:var(--mut)}'+
- '.pm .rl{color:var(--acc);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}'+
+ '.hero{border-radius:22px;padding:18px;color:#fff}'+
+ '.hero small{display:block;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:12px;opacity:.9}'+
+ '.hero h2{margin:4px 0 6px;font-size:26px;line-height:1.15}'+
+ '.hero .hm{font-size:15px;opacity:.92}'+
+ '.hero .hb{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}'+
+ '.hero .btn{min-height:44px;background:rgba(255,255,255,.22);border-color:transparent;color:#fff}'+
+ '.hero.idle{background:var(--card);border:1px solid var(--line);color:inherit}'+
+ '.hero.idle small{color:var(--mut);opacity:1}'+
+ '.hero.idle .btn{background:var(--bg);border:1px solid var(--line);color:inherit}'+
+ '.hero.idle .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}'+
+ '.grp{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}'+
+ '.gr{display:flex;align-items:center;gap:10px;padding:4px 4px 4px 14px;min-height:58px}'+
+ '.gr+.gr{border-top:1px solid var(--line)}'+
+ '.gd{width:40px;flex:none;text-align:center;line-height:1.1}'+
+ '.gd small{display:block;color:var(--mut);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em}'+
+ '.gd b{font-size:19px}'+
+ '.gr.today .gd small,.gr.today .gd b{color:var(--acc)}'+
+ '.gm{flex:1;min-width:0;display:flex;flex-direction:column}'+
+ '.gmeal{display:flex;align-items:center;gap:8px;min-height:48px;width:100%;text-align:left;padding:0 6px;border-radius:12px}'+
+ '.gmeal .gt{flex:1;min-width:0;font-weight:600;line-height:1.25}'+
+ '.gmeal .gc{color:var(--mut);font-size:22px;line-height:1}'+
+ '.gmeal.empty{color:var(--mut)}.gmeal.empty .gt{font-weight:400}'+
+ '.gmeal .rl{color:var(--acc);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}'+
+ '.gplus{width:44px;height:44px;border-radius:50%;flex:none;color:var(--mut);font-size:24px;line-height:1}'+
+ '.act{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:54px;padding:0 16px;font-weight:600;text-align:left}'+
+ '.act+.act{border-top:1px solid var(--line)}.act i{font-style:normal;color:var(--mut);font-size:22px}'+
+ '.ms-h small{color:var(--mut);font-weight:600}.ms-h h2{margin:2px 0 14px}'+
+ '.ms-l{display:block;margin:14px 0 6px;color:var(--mut);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}'+
+ '.ms-list{max-height:30vh;overflow-y:auto;border:1px solid var(--line);border-radius:14px;background:var(--bg);-webkit-overflow-scrolling:touch}'+
+ '.rr{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 12px;text-align:left}'+
+ '.rr+.rr{border-top:1px solid var(--line)}'+
+ '.rr.hid{display:none}'+
+ '.rr .sw{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;color:#fff;font-weight:700}'+
+ '.rr .tx2{flex:1;min-width:0}.rr .tx2 b{display:block;font-weight:600;line-height:1.25}.rr .tx2 small{color:var(--mut)}'+
+ '.rr .ck2{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;color:#fff;font-size:14px}'+
+ '.rr.on{background:var(--card)}.rr.on .ck2{background:var(--acc);border-color:var(--acc)}'+
+ '.ms-none{padding:16px;color:var(--mut);text-align:center}'+
+ '.wide{width:100%;min-height:52px;margin-top:16px}'+
+ '.ms-f{display:flex;justify-content:space-between;gap:8px;margin-top:8px}.ms-f .btn{flex:1;min-height:48px;background:none;border-color:transparent}'+
+ '.dng{color:var(--hi)}'+
  '.cht{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:220px;overflow-y:auto;padding:2px}.cht>*{flex:none}'+
  '.cm{max-width:92%;padding:10px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line);align-self:flex-start;line-height:1.35;user-select:text}'+
  '.cm.user{align-self:flex-end;background:var(--acc);border-color:var(--acc);color:#fff}'+
@@ -144,14 +176,27 @@ function viewMeals(){
 function planHtml(){
  const by={};(S.plan||[]).forEach(p=>{(by[p.date]=by[p.date]||[]).push(p)});
  const base=addD(new Date(),UI.pw*7),end=addD(base,6),today=ymd(new Date()),f=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ const ord=L=>L.slice().sort((a,b)=>SLOTS.indexOf(a.meal)-SLOTS.indexOf(b.meal));
+ let hero='';
+ if(UI.pw===0){
+  const T=ord(by[today]||[]),m=T.find(p=>p.meal==='dinner')||T[0];
+  if(m){
+   const r=m.recipe_id?(S.recipes||[]).find(x=>x.id===m.recipe_id):null;
+   hero='<div class="hero" style="background:'+grad(m.title)+'"><small>Tonight</small><h2>'+esc(m.title)+'</h2><div class="hm">'+(r?(r.time?r.time+' min \u00b7 ':'')+'Saved recipe':'No recipe linked')+'</div><div class="hb">'+(r?'<button class="btn" data-act="cfopenrec" data-id="'+r.id+'">Open recipe</button>':'')+'<button class="btn" data-act="cfpick" data-d="'+today+'" data-m="'+m.meal+'">Change</button></div></div>';
+  }else{
+   hero='<div class="hero idle"><small>Tonight</small><h2>What is for dinner?</h2><div class="hb"><button class="btn p" data-act="cfask" data-q="What can I make tonight?">Ask AI</button><button class="btn" data-act="cfpick" data-d="'+today+'" data-m="dinner">Add a meal</button></div></div>';
+  }
+ }
  let rows='';
  for(let i=0;i<7;i++){
-  const dt=addD(base,i),d=ymd(dt),L=(by[d]||[]).slice().sort((a,b)=>SLOTS.indexOf(a.meal)-SLOTS.indexOf(b.meal)),free=SLOTS.find(s=>!L.some(p=>p.meal===s));
-  rows+='<div class="pd'+(d===today?' today':'')+'"><div class="pdd"><small>'+dt.toLocaleDateString(undefined,{weekday:'short'})+'</small><b>'+dt.getDate()+'</b></div><div class="pdm">'+
-   L.map(p=>'<button class="pm" data-act="cfpick" data-d="'+d+'" data-m="'+p.meal+'"><span style="flex:1">'+esc(p.title)+'</span>'+(p.recipe_id?'<span class="rl">Recipe</span>':'')+'</button>').join('')+
-   (L.length<2&&free?'<button class="pm add" data-act="cfpick" data-d="'+d+'" data-m="'+free+'">+ Add a meal</button>':'')+'</div></div>'}
+  const dt=addD(base,i),d=ymd(dt),L=ord(by[d]||[]),free=SLOTS.find(s=>!L.some(p=>p.meal===s));
+  let inner;
+  if(!L.length)inner='<button class="gmeal empty" data-act="cfpick" data-d="'+d+'" data-m="dinner"><span class="gt">Nothing planned</span><span class="gc">+</span></button>';
+  else inner=L.map(p=>'<button class="gmeal" data-act="cfpick" data-d="'+d+'" data-m="'+p.meal+'"><span class="gt">'+esc(p.title)+'</span>'+(p.recipe_id?'<span class="rl">Recipe</span>':'')+'<span class="gc">\u203a</span></button>').join('');
+  rows+='<div class="gr'+(d===today?' today':'')+'"><div class="gd"><small>'+dt.toLocaleDateString(undefined,{weekday:'short'})+'</small><b>'+dt.getDate()+'</b></div><div class="gm">'+inner+'</div>'+(L.length===1&&free?'<button class="gplus" data-act="cfpick" data-d="'+d+'" data-m="'+free+'" aria-label="Add another meal">+</button>':'')+'</div>';
+ }
  const q=UI.pw===0?'Plan my dinners for this week':'Plan my dinners for the week starting '+dlab(ymd(base));
- return '<div class="cbar"><button class="btn sq" data-act="cfnav" data-n="-1" aria-label="Previous week">\u2039</button><b class="wkl">'+f(base)+' \u2013 '+f(end)+'</b><button class="btn sq" data-act="cfnav" data-n="1" aria-label="Next week">\u203a</button><span class="gap"></span><button class="btn p" data-act="cfask" data-q="'+esc(q)+'">Ask AI</button></div><div class="cwrap">'+rows+'<button class="btn" data-act="cfgro">Grocery list for this week</button></div>'}
+ return '<div class="cbar"><button class="btn sq" data-act="cfnav" data-n="-1" aria-label="Previous week">\u2039</button><b class="wkl">'+f(base)+' \u2013 '+f(end)+'</b><button class="btn sq" data-act="cfnav" data-n="1" aria-label="Next week">\u203a</button><span class="gap"></span>'+(UI.pw?'<button class="btn" data-act="cfnav" data-n="-99">Today</button>':'')+'</div><div class="cwrap">'+hero+'<div class="grp">'+rows+'</div><div class="grp"><button class="act" data-act="cfask" data-q="'+esc(q)+'"><span>Ask AI to plan this week</span><i>\u203a</i></button><button class="act" data-act="cfgro"><span>Grocery list for this week</span><i>\u203a</i></button></div></div>'}
 
 function cardsHtml(m,i){
  let h='';const pl=arr(m.plan),rc=arr(m.recipes);
@@ -273,11 +318,19 @@ async function resume(){
 /* ---------- Actions ---------- */
 const H={};
 H.cfsub=b=>{UI.msub=b.dataset.id;UI.recipe=null;render();if(UI.msub==='ask')toBottom()};
-H.cfnav=b=>{UI.pw=Math.max(0,Math.min(7,UI.pw+(+b.dataset.n)));render()};
+H.cfnav=b=>{const n=+b.dataset.n;UI.pw=n===-99?0:Math.max(0,Math.min(7,UI.pw+n));render()};
 H.cfask=b=>{UI.msub='ask';UI.recipe=null;render();send(b.dataset.q)};
 H.cfpick=b=>{
- const d=b.dataset.d,m=b.dataset.m,p=(S.plan||[]).find(x=>x.date===d&&x.meal===m);
- sheet('<h2>'+(p?'Edit meal':'Add a meal')+' \u00b7 '+dlab(d)+'</h2><input id="cf1" placeholder="What are you having?" value="'+esc(p?p.title:'')+'"><select id="cf2"><option value="">Or pick a saved recipe</option>'+(S.recipes||[]).slice().sort((x,y)=>x.title.localeCompare(y.title)).map(r=>'<option value="'+r.id+'"'+(p&&p.recipe_id===r.id?' selected':'')+'>'+esc(r.title)+'</option>').join('')+'</select><div class="row"><button class="btn p" data-act="cfset" data-d="'+d+'" data-m="'+m+'">Save</button>'+(p&&p.recipe_id?'<button class="btn" data-act="cfopenrec" data-id="'+p.recipe_id+'">Open recipe</button>':'')+(p?'<button class="btn" data-act="cfclr" data-d="'+d+'" data-m="'+m+'">Remove</button>':'')+'<button class="btn" data-act="close">Cancel</button></div>')};
+ const d=b.dataset.d,m=b.dataset.m,p=(S.plan||[]).find(x=>x.date===d&&x.meal===m),sel=p&&p.recipe_id||'';
+ const recs=(S.recipes||[]).slice().sort((x,y)=>x.title.localeCompare(y.title));
+ const list=recs.length?'<span class="ms-l">Or pick from your recipes</span>'+(recs.length>6?'<input id="cf3" placeholder="Search recipes" autocomplete="off" style="margin-bottom:8px">':'')+'<div class="ms-list" id="cfl">'+recs.map(r=>'<button type="button" class="rr'+(r.id===sel?' on':'')+'" data-act="cfpr" data-id="'+r.id+'" data-t="'+esc(r.title.toLowerCase())+'"><span class="sw" style="background:'+grad(r.title)+'">'+esc(initial(r.title))+'</span><span class="tx2"><b>'+esc(r.title)+'</b><small>'+(r.time?r.time+' min \u00b7 ':'')+esc(r.src||'Mine')+'</small></span><span class="ck2">'+(r.id===sel?'\u2713':'')+'</span></button>').join('')+'</div>':'<div class="ms-none">No saved recipes yet. Ask AI to write a few.</div>';
+ sheet('<div class="ms-h"><small>'+esc(dlong(d))+'</small><h2>'+(p?'Edit meal':'Add a meal')+'</h2></div><span class="ms-l" style="margin-top:0">What are you having?</span><input id="cf1" placeholder="For example, chicken tacos" value="'+esc(p?p.title:'')+'" autocomplete="off"><input type="hidden" id="cf2" value="'+esc(sel)+'">'+list+'<button class="btn p wide" data-act="cfset" data-d="'+d+'" data-m="'+m+'">Save</button><div class="ms-f">'+(p&&p.recipe_id?'<button class="btn" data-act="cfopenrec" data-id="'+p.recipe_id+'">Open recipe</button>':'')+(p?'<button class="btn dng" data-act="cfclr" data-d="'+d+'" data-m="'+m+'">Remove meal</button>':'')+'<button class="btn" data-act="close">Cancel</button></div>')};
+H.cfpr=b=>{
+ const id=b.dataset.id,was=b.classList.contains('on'),t=$('#cf1'),h=$('#cf2'),r=(S.recipes||[]).find(x=>x.id===id);
+ document.querySelectorAll('#cfl .rr').forEach(x=>{x.classList.remove('on');const c=x.querySelector('.ck2');if(c)c.textContent=''});
+ if(was){h.value='';return}
+ b.classList.add('on');b.querySelector('.ck2').textContent='\u2713';h.value=id;
+ if(r&&t)t.value=r.title};
 H.cfopenrec=b=>{closeSheet();UI.msub='recipes';UI.recipe=b.dataset.id;UI.got={};UI.did={};render()};
 H.cfset=b=>{
  const t=$('#cf1').value.trim(),rid=$('#cf2').value,r=(S.recipes||[]).find(x=>x.id===rid),title=t||(r&&r.title);
@@ -285,7 +338,7 @@ H.cfset=b=>{
  const d=b.dataset.d,m=b.dataset.m;closeSheet();run(()=>setSlot(d,m,title,rid))};
 H.cfclr=b=>{
  const d=b.dataset.d,m=b.dataset.m;closeSheet();
- run(async()=>{const r=await sb.from('meal_plan').delete().eq('date',d).eq('meal',m);if(r.error)throw r.error})};
+ run(async()=>{const r=await sb.from('meal_plan').delete().eq('date',d).eq('meal',m);if(r.error)throw r.error;toast('Meal removed')})};
 H.cfapply=b=>{
  const m=CHAT[+b.dataset.i];if(!m||m.done||!need())return;
  const pl=arr(m.plan),rc=arr(m.recipes);
@@ -365,9 +418,11 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{
  if(e.key!=='Enter'||e.shiftKey)return;
  if(e.target.id==='aiq'){e.preventDefault();H.cfsend()}
- else if(e.target.id==='aip'){e.preventDefault();H.cfpadd()}});
-document.addEventListener('change',e=>{
- if(e.target.id==='cf2'){const r=(S.recipes||[]).find(x=>x.id===e.target.value),t=$('#cf1');if(r&&t&&!t.value.trim())t.value=r.title}});
+ else if(e.target.id==='aip'){e.preventDefault();H.cfpadd()}
+ else if(e.target.id==='cf1'){e.preventDefault();const s=document.querySelector('[data-act=cfset]');if(s)H.cfset(s)}});
+document.addEventListener('input',e=>{
+ if(e.target.id==='cf3'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#cfl .rr').forEach(x=>x.classList.toggle('hid',!!q&&!x.dataset.t.includes(q)))}
+ else if(e.target.id==='cf1'){const h=$('#cf2');if(h&&h.value){const r=(S.recipes||[]).find(x=>x.id===h.value);if(r&&r.title!==e.target.value){h.value='';document.querySelectorAll('#cfl .rr').forEach(x=>{x.classList.remove('on');const c=x.querySelector('.ck2');if(c)c.textContent=''})}}}});
 
 /* Do not redraw the screen while someone is typing in the Meals or taste boxes. */
 const _sync=sync;
