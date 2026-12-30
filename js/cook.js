@@ -1,4 +1,4 @@
-/* ===== Cooking tools: a simple timer (set minutes, press Go) and a keep-screen-on switch ===== */
+/* ===== Cooking tools: a simple timer (set minutes, press Go), a keep-screen-on switch, and the New recipe sheet ===== */
 (function(){
 UI.tmMin=10;
 const st=document.createElement('style');
@@ -7,8 +7,14 @@ st.textContent='.mawk{display:flex;align-items:center;justify-content:space-betw
  '.mtm{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;flex:none}'+
  '.mtc{display:flex;align-items:center;gap:8px}'+
  '.mtmi{width:76px;min-height:48px;padding:0;text-align:center;font-size:22px;font-weight:700}'+
- '.mtm .btn{min-height:48px}';
+ '.mtm .btn{min-height:48px}'+
+ '.mscan{min-height:60px;font-size:18px;width:100%}';
 document.head.appendChild(st);
+
+/* ---------- New recipe: start from a photo, or type it in ---------- */
+sheetRecipe=function(){
+ const imp=CONFIG.IMPORT_URL?'<span class="ms-l">Or paste links</span><div class="row"><textarea id="f0" placeholder="Paste Half Baked Harvest or Magnolia links, one per line" style="flex:1;min-width:220px;min-height:90px"></textarea><button class="btn p" data-act="import">Import</button></div>':'';
+ sheet('<h2>New recipe</h2><button type="button" class="btn p mscan" data-act="cfscan" data-id="recipe">Add from a photo or screenshot</button><small class="csub">The AI reads it, names it, and fills in the ingredients and steps. You check it before it is saved.</small>'+imp+'<span class="ms-l">Or type it in</span><input id="f1" placeholder="Recipe name"><textarea id="f2" placeholder="Ingredients, one per line"></textarea><textarea id="f3" placeholder="Steps, one per line"></textarea><div class="row"><button class="btn p" data-act="saveRecipe">Save recipe</button><button class="btn" data-act="close">Cancel</button></div>')};
 
 /* ---------- Keep the screen on ---------- */
 let wl=null,wlP=null;
