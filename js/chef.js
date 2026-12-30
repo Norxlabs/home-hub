@@ -1,4 +1,4 @@
-/* ===== Meals tab: AI helper (Gemini through the "ai" Supabase function), a simple daily meal plan and screenshot imports. Tastes live in Settings. ===== */
+/* ===== Meals tab: Plan, Ask AI and Recipes. The AI sets up plans and saves recipes with one tap. Tastes live in Settings. ===== */
 (function(){
 const SLOTS=['dinner','lunch'];
 const CATS=[['likes','Likes'],['dislikes','Dislikes'],['allergies','Allergies'],['cookbooks','Cookbooks']];
@@ -9,24 +9,58 @@ const need=()=>{if(ok())return true;toast('Sign in to use this');return false};
 const arr=v=>Array.isArray(v)?v:[];
 const mineRow=()=>(S.food||[]).find(x=>x.user_id===(ME&&ME.id))||{};
 const dlab=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const dshort=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric'});
 const clean=t=>esc(String(t).replace(/\*\*/g,'')).replace(/\n/g,'<br>');
 const toBottom=()=>setTimeout(()=>{const c=$('#aichat');if(c)c.scrollTop=c.scrollHeight},40);
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+const grad=t=>{const h=hue(t);return 'linear-gradient(135deg,hsl('+h+' 58% 46%),hsl('+((h+35)%360)+' 62% 36%))'};
+const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
+function keepRender(){const q=$('#aiq'),v=q?q.value:'';render();const n=$('#aiq');if(n&&v)n.value=v}
 
 const st=document.createElement('style');
 st.textContent='[data-t=meals]{--c:#b4440f}'+
  'html[data-theme=dark] [data-t=meals]{--c:#ff9a6b}'+
  '@media(prefers-color-scheme:dark){html:not([data-theme=light]) [data-t=meals]{--c:#ff9a6b}}'+
- '.cwrap{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px}.cwrap>*{flex:none}'+
+ '.cwrap{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px}.cwrap>*{flex:none}'+
+ '.msg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px;gap:2px;flex:none}'+
+ '.msg button{flex:1;min-height:44px;border-radius:11px;font-weight:600;color:var(--mut)}'+
+ '.msg button.on{background:var(--acc);color:#fff}'+
+ '.wkl{font-size:18px}'+
+ '.pd{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}'+
+ '.pdd{width:44px;flex:none;text-align:center;line-height:1.1;padding-top:2px}'+
+ '.pdd small{display:block;color:var(--mut);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}'+
+ '.pdd b{display:grid;place-items:center;width:38px;height:38px;margin:3px auto 0;border-radius:50%;font-size:19px}'+
+ '.pd.today .pdd b{background:var(--acc);color:#fff}'+
+ '.pdm{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}'+
+ '.pm{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border-radius:12px;background:var(--bg);text-align:left;width:100%}'+
+ '.pm.add{background:none;border:1px dashed var(--line);color:var(--mut)}'+
+ '.pm .rl{color:var(--acc);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}'+
  '.cht{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:220px;overflow-y:auto;padding:2px}.cht>*{flex:none}'+
  '.cm{max-width:92%;padding:10px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line);align-self:flex-start;line-height:1.35;user-select:text}'+
  '.cm.user{align-self:flex-end;background:var(--acc);border-color:var(--acc);color:#fff}'+
  '.cm.err{border-color:var(--hi);color:var(--hi)}'+
  '.cm .row{margin-top:8px}.cm .btn{min-height:44px}'+
+ '.cc{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}'+
+ '.cc .cl{display:flex;gap:10px;padding:9px 12px;font-size:15px}.cc .cl+.cl{border-top:1px solid var(--line)}'+
+ '.cc .cl b{width:58px;flex:none;color:var(--mut);font-weight:600}'+
  '.cw{display:flex;flex-wrap:wrap;gap:8px}'+
  '.xchip{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}'+
  '.xchip button{width:34px;height:34px;border-radius:50%;font-size:20px;color:var(--mut);margin-right:-8px}'+
  '.csub{color:var(--mut)}'+
- '@media(max-width:700px){.cwrap{flex:none;overflow:visible}.cht{flex:none;height:46dvh}}';
+ '.rcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;align-content:start}'+
+ '.rcc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex}'+
+ '.rcb{display:flex;flex-direction:column;width:100%;text-align:left}'+
+ '.rct{height:88px;display:grid;place-items:center;font-size:36px;font-weight:700;color:#fff;flex:none}'+
+ '.rcn{padding:10px 12px 2px;font-weight:700;font-size:16px;line-height:1.25}'+
+ '.rcm{padding:0 12px 12px;color:var(--mut);font-size:14px}'+
+ '.rcf{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.28);color:#fff;font-size:20px}'+
+ '.rdh{position:relative;border-radius:22px;padding:70px 18px 16px;color:#fff;flex:none}'+
+ '.rdh h1{margin:0 0 8px;font-size:28px;line-height:1.15}'+
+ '.rdh .btn{position:absolute;top:12px;background:rgba(0,0,0,.28);border-color:transparent;color:#fff}'+
+ '.rdb{left:12px}.rdf{right:12px;font-size:22px}'+
+ '.rdm{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}.rdm span{background:rgba(0,0,0,.25);padding:4px 10px;border-radius:99px}'+
+ '.rdm a{color:#fff}'+
+ '@media(max-width:700px){.cwrap{flex:none;overflow:visible}.cht{flex:none;height:46dvh}.rcg{grid-template-columns:repeat(2,1fr)}}';
 document.head.appendChild(st);
 
 const ICON='<svg class="ic" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10"/><path d="M17 3c-2 1.5-3 4-3 6.5 0 1.5 1 2.5 3 2.5V21"/></svg>';
@@ -63,37 +97,74 @@ async function ai(route,body){
 /* ---------- Views ---------- */
 const _vr=viewRecipes;
 viewRecipes=function(){return UI.tab==='meals'?viewMeals():_vr()};
+recipeGrid=function(){return gridHtml()};
 
 function viewMeals(){
  if(!ok())return head('Meals','')+'<div class="csub" style="padding:24px">Sign in to use meal planning and the AI helper.</div>';
  if(UI.msub==='prefs')UI.msub='plan';
- const s=UI.msub,tabs='<div class="tabs">'+[['plan','Plan'],['ask','Ask'],['recipes','Recipes']].map(([k,n])=>'<button class="btn'+(s===k?' p':'')+'" data-act="cfsub" data-id="'+k+'">'+n+'</button>').join('')+'</div>';
- if(s==='recipes')return tabs+_vr();
- return head('Meals','')+tabs+(s==='ask'?askHtml():planHtml())}
+ const s=UI.msub;
+ if(s==='recipes'&&UI.recipe){const d=recipeDetail();if(d)return d}
+ const seg='<div class="msg">'+[['plan','Plan'],['ask','Ask AI'],['recipes','Recipes']].map(([k,n])=>'<button type="button" class="'+(s===k?'on':'')+'" data-act="cfsub" data-id="'+k+'">'+n+'</button>').join('')+'</div>';
+ if(s==='recipes')return head('Recipes','<button class="btn p" data-act="addRecipe">+ Recipe</button>')+seg+recipeList();
+ return head('Meals','')+seg+(s==='ask'?askHtml():planHtml())}
 
 function planHtml(){
  const by={};(S.plan||[]).forEach(p=>{(by[p.date]=by[p.date]||[]).push(p)});
- const base=addD(new Date(),UI.pw*7),today=ymd(new Date());let days='';
+ const base=addD(new Date(),UI.pw*7),end=addD(base,6),today=ymd(new Date()),f=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ let rows='';
  for(let i=0;i<7;i++){
-  const d=ymd(addD(base,i)),L=(by[d]||[]).slice().sort((a,b)=>SLOTS.indexOf(a.meal)-SLOTS.indexOf(b.meal)),free=SLOTS.find(s=>!L.some(p=>p.meal===s));
-  days+='<div class="hc"><h3>'+(d===today?'Today \u00b7 ':'')+dlab(d)+'</h3>'+
-   L.map(p=>'<button class="it" data-act="cfpick" data-d="'+d+'" data-m="'+p.meal+'"><span style="flex:1">'+esc(p.title)+'</span></button>').join('')+
-   (L.length<2&&free?'<button class="it" data-act="cfpick" data-d="'+d+'" data-m="'+free+'"><span style="flex:1;color:var(--mut)">+ Add a meal</span></button>':'')+'</div>'}
- return '<div class="cbar"><button class="btn sq" data-act="cfnav" data-n="-1" aria-label="Previous week">\u2039</button><button class="btn sq" data-act="cfnav" data-n="1" aria-label="Next week">\u203a</button><span class="gap"></span><button class="btn p" data-act="cfplan">Plan with AI</button></div><div class="cwrap">'+days+'<button class="btn" data-act="cfgro">Grocery list for this week</button></div>'}
+  const dt=addD(base,i),d=ymd(dt),L=(by[d]||[]).slice().sort((a,b)=>SLOTS.indexOf(a.meal)-SLOTS.indexOf(b.meal)),free=SLOTS.find(s=>!L.some(p=>p.meal===s));
+  rows+='<div class="pd'+(d===today?' today':'')+'"><div class="pdd"><small>'+dt.toLocaleDateString(undefined,{weekday:'short'})+'</small><b>'+dt.getDate()+'</b></div><div class="pdm">'+
+   L.map(p=>'<button class="pm" data-act="cfpick" data-d="'+d+'" data-m="'+p.meal+'"><span style="flex:1">'+esc(p.title)+'</span>'+(p.recipe_id?'<span class="rl">Recipe</span>':'')+'</button>').join('')+
+   (L.length<2&&free?'<button class="pm add" data-act="cfpick" data-d="'+d+'" data-m="'+free+'">+ Add a meal</button>':'')+'</div></div>'}
+ const q=UI.pw===0?'Plan my dinners for this week':'Plan my dinners for the week starting '+dlab(ymd(base));
+ return '<div class="cbar"><button class="btn sq" data-act="cfnav" data-n="-1" aria-label="Previous week">\u2039</button><b class="wkl">'+f(base)+' \u2013 '+f(end)+'</b><button class="btn sq" data-act="cfnav" data-n="1" aria-label="Next week">\u203a</button><span class="gap"></span><button class="btn p" data-act="cfask" data-q="'+esc(q)+'">Ask AI</button></div><div class="cwrap">'+rows+'<button class="btn" data-act="cfgro">Grocery list for this week</button></div>'}
+
+function cardsHtml(m,i){
+ let h='';const pl=arr(m.plan),rc=arr(m.recipes);
+ if(pl.length||rc.length){
+  if(m.done){h+='<div class="cc"><div class="cl"><span>\u2713 '+esc(m.done)+'</span></div></div>'+(pl.length?'<div class="row"><button class="btn" data-act="cfviewplan" data-i="'+i+'">View plan</button></div>':'')}
+  else{
+   const lines=pl.length?pl.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(p=>'<div class="cl"><b>'+dshort(p.date)+'</b><span>'+esc(p.title)+'</span></div>').join(''):rc.map(r=>'<div class="cl"><span>'+esc(r.title)+(r.time?' \u00b7 '+r.time+' min':'')+'</span></div>').join('');
+   const extra=pl.length&&rc.length?'<div class="cl"><span class="csub">+ '+rc.length+' recipe'+(rc.length>1?'s':'')+' to save</span></div>':'';
+   const label=pl.length&&rc.length?'Add plan and save recipes':pl.length?'Add to my plan':'Save '+rc.length+' recipe'+(rc.length>1?'s':'');
+   h+='<div class="cc">'+lines+extra+'</div><div class="row"><button class="btn p" data-act="cfapply" data-i="'+i+'">'+label+'</button></div>'}}
+ if(arr(m.groceries).length)h+='<div class="row"><button class="btn" data-act="cfgrochat" data-i="'+i+'">Add '+m.groceries.length+' items to a list</button></div>';
+ const r=m.remember||{},bits=CATS.filter(([k])=>arr(r[k]).length).map(([k,n])=>n.toLowerCase()+': '+r[k].join(', '));
+ if(bits.length)h+='<div class="row"><button class="btn" data-act="cfremchat" data-i="'+i+'">Remember '+esc(bits.join(' \u00b7 '))+'</button></div>';
+ return h}
 
 function bubble(m,i){
- let x='';
- if(!m.err&&!m.wait){
-  if(arr(m.groceries).length)x+='<button class="btn" data-act="cfgrochat" data-i="'+i+'">Add '+m.groceries.length+' items to a list</button>';
-  if(arr(m.plan).length)x+='<button class="btn" data-act="cfplanchat" data-i="'+i+'">Review meal plan</button>';
-  const r=m.remember||{},bits=CATS.filter(([k])=>arr(r[k]).length).map(([k,n])=>n.toLowerCase()+': '+r[k].join(', '));
-  if(bits.length)x+='<button class="btn" data-act="cfremchat" data-i="'+i+'">Remember '+esc(bits.join(' \u00b7 '))+'</button>'}
- return '<div class="cm '+(m.role==='user'?'user':m.err?'err':'')+'">'+clean(m.text)+(x?'<div class="row">'+x+'</div>':'')+'</div>'}
+ const x=!m.err&&!m.wait&&m.role==='assistant'?cardsHtml(m,i):'';
+ return '<div class="cm '+(m.role==='user'?'user':m.err?'err':'')+'">'+clean(m.text)+x+'</div>'}
 
 function askHtml(){
- const quick=CHAT.length?'':'<div class="row">'+['What should we eat this week?','What groceries do I need for tacos?'].map(q=>'<button class="btn" data-act="cfquick" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>';
- return '<div class="cht" id="aichat">'+(CHAT.length?CHAT.map(bubble).join(''):'<div class="csub" style="padding:8px">Ask what to eat or what to buy for a meal. Tap + to send a screenshot of a recipe or a grocery list.</div>')+'</div>'+quick+
-  '<div class="add"><button class="btn sq" data-act="cfattach" aria-label="Add a screenshot">+</button><input id="aiq" placeholder="Ask about meals and groceries" enterkeyhint="send" autocomplete="off"><button class="btn p" data-act="cfsend">Send</button></div>'}
+ const quick=CHAT.length?'':'<div class="row">'+['Plan my dinners for this week','What can I make tonight?','Suggest 5 easy recipes and save them'].map(q=>'<button class="btn" data-act="cfquick" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>';
+ return '<div class="cht" id="aichat">'+(CHAT.length?CHAT.map(bubble).join(''):'<div class="csub" style="padding:8px">Tell me what you want to eat. I can set up your meal plan, write and save recipes, answer meal questions and build a grocery list. Tap + to send a screenshot of a recipe or a grocery list.</div>')+'</div>'+quick+
+  '<div class="add"><button class="btn sq" data-act="cfattach" aria-label="Add a screenshot">+</button><input id="aiq" placeholder="Ask or tell me what to plan" enterkeyhint="send" autocomplete="off"><button class="btn p" data-act="cfsend">Send</button></div>'}
+
+function gridHtml(){
+ const q=(UI.q||'').toLowerCase();
+ const L=(S.recipes||[]).filter(x=>(UI.src==='all'||(UI.src==='fav'?x.fav:(x.src||'Mine')===UI.src))&&(!q||(x.title+' '+arr(x.ing).join(' ')).toLowerCase().includes(q)));
+ L.sort((a,b)=>(b.ts||0)-(a.ts||0));
+ if(!L.length)return '<div class="csub" style="grid-column:1/-1;padding:18px;text-align:center">'+((S.recipes||[]).length?'No matches.':'No recipes yet.<div class="row" style="justify-content:center;margin-top:12px"><button class="btn p" data-act="cfask" data-q="Suggest 5 easy dinner recipes and save them">Ask AI for recipes</button><button class="btn" data-act="samples">Load samples</button></div>')+'</div>';
+ return L.map(x=>'<div class="rcc"><button class="rcb" data-act="rec" data-id="'+x.id+'"><span class="rct" style="background:'+grad(x.title)+'">'+esc(initial(x.title))+'</span><span class="rcn">'+esc(x.title)+'</span><span class="rcm">'+(x.time?x.time+' min \u00b7 ':'')+esc(x.src||'Mine')+'</span></button><button class="rcf" data-act="fav" data-id="'+x.id+'" aria-label="Favorite">'+(x.fav?'\u2665':'\u2661')+'</button></div>').join('')}
+
+function recipeList(){
+ const srcs=[...new Set((S.recipes||[]).map(x=>x.src||'Mine'))];
+ const F=[['all','All'],['fav','\u2665 Favorites']].concat(srcs.map(x=>[x,x]));
+ return '<input id="rq" placeholder="Search recipes or ingredients" value="'+esc(UI.q||'')+'" autocomplete="off"><div class="chips">'+F.map(([k,t])=>'<button class="btn'+(UI.src===k?' p':'')+'" data-act="srcf" data-id="'+esc(k)+'">'+esc(t)+'</button>').join('')+'</div><div class="rcg" id="rg">'+gridHtml()+'</div>'}
+
+function recipeDetail(){
+ const r=(S.recipes||[]).find(x=>x.id===UI.recipe);
+ if(!r){UI.recipe=null;return ''}
+ const src=/^https:\/\//.test(r.url||'')?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.src||'Source')+' \u2197</a>':esc(r.src||'Mine');
+ return '<div class="rdh" style="background:'+grad(r.title)+'"><button class="btn sq rdb" data-act="rback" aria-label="Back to recipes">\u2039</button><button class="btn sq rdf" data-act="fav" data-id="'+r.id+'" aria-label="Favorite">'+(r.fav?'\u2665':'\u2661')+'</button><h1>'+esc(r.title)+'</h1><div class="rdm">'+(r.time?'<span>'+r.time+' min</span>':'')+'<span>'+src+'</span><span>'+arr(r.ing).length+' ingredients</span></div></div>'+
+  '<div class="row"><button class="btn p" data-act="toList">Add ingredients to a list</button></div>'+
+  '<div class="tmr"><b>Timer</b>'+[5,10,15,30].map(m=>'<button class="btn" data-act="tm" data-id="'+m+'">'+m+' min</button>').join('')+'<button class="btn" data-act="tmx">Clear</button><span id="tm"></span></div>'+
+  '<div class="cook"><div class="ings"><h3 class="lab">Ingredients</h3>'+arr(r.ing).map((t,i)=>'<button class="it'+(UI.got[i]?' done':'')+'" data-act="ing" data-id="'+i+'"><div class="ck">'+(UI.got[i]?'\u2713':'')+'</div><span>'+esc(t)+'</span></button>').join('')+'</div>'+
+  '<div class="steps"><h3 class="lab">Steps</h3>'+arr(r.steps).map((t,i)=>'<button class="st'+(UI.did[i]?' done':'')+'" data-act="did" data-id="'+i+'"><span class="n">'+(i+1)+'</span><span class="tx">'+esc(t)+'</span></button>').join('')+'</div></div>'+
+  '<div class="row"><button class="btn" data-act="delRecipe">Delete this recipe</button></div>'}
 
 /* ---------- Sheets ---------- */
 function groSheet(items,title,note){
@@ -101,12 +172,6 @@ function groSheet(items,title,note){
  const Ls=S.lists.length?S.lists:[{id:'__new',name:'Groceries (new list)'}],def=Ls.find(l=>/grocer/i.test(l.name))||Ls[0];
  gl=def.id;
  sheet('<h2>'+esc(title)+'</h2>'+(note?'<small class="csub">'+esc(note)+'</small>':'')+'<small class="csub">Edit or delete lines, then pick a list.</small><textarea id="cg1" rows="10">'+esc(items.join('\n'))+'</textarea><div class="row" id="cgl">'+Ls.map(l=>'<button class="btn'+(l.id===gl?' p':'')+'" data-act="cflist" data-id="'+l.id+'">'+esc(l.name)+'</button>').join('')+'</div><div class="row"><button class="btn p" data-act="cfadd">Add to list</button><button class="btn" data-act="close">Cancel</button></div>')}
-
-function planSheet(plan,reply){
- plan=arr(plan).filter(p=>p&&p.date&&p.title);
- if(!plan.length){closeSheet();toast(reply?String(reply).slice(0,140):'No plan came back. Try again.',8000);return}
- pend.plan=plan;
- sheet('<h2>Review the plan</h2>'+(reply?'<small class="csub">'+clean(reply)+'</small>':'')+'<div class="items" style="flex:none;max-height:44dvh">'+plan.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(p=>'<div class="it"><small class="lab" style="width:96px;margin:0">'+dlab(p.date)+'</small><span style="flex:1">'+esc(p.title)+'</span></div>').join('')+'</div><small class="csub">Saving replaces any meals already planned on those days.</small><div class="row"><button class="btn p" data-act="cfplanok">Save to plan</button><button class="btn" data-act="close">Cancel</button></div>')}
 
 function recipeSheet(j){
  sheet('<h2>Save this recipe?</h2><input id="cr1" placeholder="Title" value="'+esc(j.title)+'"><div class="add"><input id="cr2" type="number" inputmode="numeric" placeholder="Minutes" value="'+(j.time||'')+'"><input id="cr3" placeholder="Source" value="'+esc(j.source||'Screenshot')+'"></div><div class="lab">Ingredients (one per line)</div><textarea id="cr4" rows="6">'+esc(arr(j.ing).join('\n'))+'</textarea><div class="lab">Steps (one per line)</div><textarea id="cr5" rows="8">'+esc(arr(j.steps).join('\n'))+'</textarea><div class="row"><button class="btn p" data-act="cfrecsave">Save recipe</button><button class="btn" data-act="close">Cancel</button></div>')}
@@ -147,7 +212,7 @@ async function send(text){
  busy=true;CHAT.push({role:'user',text},{role:'assistant',text:'Thinking\u2026',wait:true});render();toBottom();
  try{
   const j=await ai('chat',{message:text,today:ymd(new Date())});
-  CHAT.pop();CHAT.push({role:'assistant',text:j.reply||'',groceries:arr(j.groceries),plan:arr(j.plan),remember:j.remember||{}})
+  CHAT.pop();CHAT.push({role:'assistant',text:j.reply||'',groceries:arr(j.groceries),plan:arr(j.plan),recipes:arr(j.recipes),remember:j.remember||{}})
  }catch(e){CHAT.pop();CHAT.push({role:'assistant',text:e.message||'Something went wrong.',err:true})}
  busy=false;render();toBottom();const q=$('#aiq');if(q)q.focus()}
 
@@ -155,9 +220,11 @@ async function send(text){
 const H={};
 H.cfsub=b=>{UI.msub=b.dataset.id;UI.recipe=null;render();if(UI.msub==='ask')toBottom()};
 H.cfnav=b=>{UI.pw=Math.max(0,Math.min(7,UI.pw+(+b.dataset.n)));render()};
+H.cfask=b=>{UI.msub='ask';UI.recipe=null;render();send(b.dataset.q)};
 H.cfpick=b=>{
  const d=b.dataset.d,m=b.dataset.m,p=(S.plan||[]).find(x=>x.date===d&&x.meal===m);
- sheet('<h2>'+(p?'Edit meal':'Add a meal')+' \u00b7 '+dlab(d)+'</h2><input id="cf1" placeholder="What are you having?" value="'+esc(p?p.title:'')+'"><select id="cf2"><option value="">Or pick a saved recipe</option>'+(S.recipes||[]).slice().sort((x,y)=>x.title.localeCompare(y.title)).map(r=>'<option value="'+r.id+'"'+(p&&p.recipe_id===r.id?' selected':'')+'>'+esc(r.title)+'</option>').join('')+'</select><div class="row"><button class="btn p" data-act="cfset" data-d="'+d+'" data-m="'+m+'">Save</button>'+(p?'<button class="btn" data-act="cfclr" data-d="'+d+'" data-m="'+m+'">Remove</button>':'')+'<button class="btn" data-act="close">Cancel</button></div>')};
+ sheet('<h2>'+(p?'Edit meal':'Add a meal')+' \u00b7 '+dlab(d)+'</h2><input id="cf1" placeholder="What are you having?" value="'+esc(p?p.title:'')+'"><select id="cf2"><option value="">Or pick a saved recipe</option>'+(S.recipes||[]).slice().sort((x,y)=>x.title.localeCompare(y.title)).map(r=>'<option value="'+r.id+'"'+(p&&p.recipe_id===r.id?' selected':'')+'>'+esc(r.title)+'</option>').join('')+'</select><div class="row"><button class="btn p" data-act="cfset" data-d="'+d+'" data-m="'+m+'">Save</button>'+(p&&p.recipe_id?'<button class="btn" data-act="cfopenrec" data-id="'+p.recipe_id+'">Open recipe</button>':'')+(p?'<button class="btn" data-act="cfclr" data-d="'+d+'" data-m="'+m+'">Remove</button>':'')+'<button class="btn" data-act="close">Cancel</button></div>')};
+H.cfopenrec=b=>{closeSheet();UI.msub='recipes';UI.recipe=b.dataset.id;UI.got={};UI.did={};render()};
 H.cfset=b=>{
  const t=$('#cf1').value.trim(),rid=$('#cf2').value,r=(S.recipes||[]).find(x=>x.id===rid),title=t||(r&&r.title);
  if(!title)return toast('Type a meal or pick a recipe');
@@ -165,27 +232,31 @@ H.cfset=b=>{
 H.cfclr=b=>{
  const d=b.dataset.d,m=b.dataset.m;closeSheet();
  run(async()=>{const r=await sb.from('meal_plan').delete().eq('date',d).eq('meal',m);if(r.error)throw r.error})};
-H.cfplan=()=>{
- if(!need())return;
- sheet('<h2>Plan with AI</h2><small class="csub">It uses your saved recipes and both of your tastes. You review it before anything is saved. Change the text to ask for something different, such as two meals a day.</small><textarea id="cfp" rows="4">One dinner idea per day. Quick on weeknights, a bit more time on the weekend. Use my saved recipes when they fit.</textarea><div class="row"><button class="btn p" data-act="cfplango">Make a plan</button><button class="btn" data-act="close">Cancel</button></div>')};
-H.cfplango=async()=>{
- const note=($('#cfp')||{value:''}).value.trim(),start=ymd(addD(new Date(),UI.pw*7));
- sheet('<h2>Planning your week\u2026</h2><small class="csub">This takes a few seconds.</small>');
- try{
-  const j=await ai('chat',{today:ymd(new Date()),message:'Plan meals for 7 days, starting '+start+'. One meal per day unless I ask for two, and never more than two. Label every meal "dinner". '+note});
-  planSheet(j.plan,j.reply)
- }catch(e){closeSheet();toast(e.message,7000)}};
-H.cfplanok=()=>{
- const by={};
- arr(pend.plan).forEach(p=>{const l=by[p.date]=by[p.date]||[];if(l.length<2)l.push(p)});
- const dates=Object.keys(by),rows=[];
- dates.forEach(d=>by[d].forEach((p,i)=>rows.push({date:d,meal:SLOTS[i],title:p.title,recipe_id:p.recipe_id||null})));
- closeSheet();if(!rows.length)return;
- UI.tab='meals';UI.msub='plan';
+H.cfapply=b=>{
+ const m=CHAT[+b.dataset.i];if(!m||m.done||!need())return;
+ const pl=arr(m.plan),rc=arr(m.recipes);
+ toast('Setting that up\u2026');
  run(async()=>{
-  const d=await sb.from('meal_plan').delete().in('date',dates);if(d.error)throw d.error;
-  const r=await sb.from('meal_plan').insert(rows);if(r.error)throw r.error;
-  toast('Plan saved')})};
+  let made=0;
+  const have=new Set((S.recipes||[]).map(r=>norm(r.title)));
+  for(const r of rc){if(have.has(norm(r.title)))continue;await api.addRecipe({title:r.title,ing:arr(r.ing),steps:arr(r.steps),src:'AI',url:'',img:'',time:r.time||0,fav:false,ts:Date.now()});have.add(norm(r.title));made++}
+  if(made)await api.load();
+  if(pl.length){
+   const by={};pl.forEach(p=>{const l=by[p.date]=by[p.date]||[];if(l.length<2)l.push(p)});
+   const idOf=t=>{const x=(S.recipes||[]).find(r=>norm(r.title)===norm(t));return x?x.id:null};
+   const dates=Object.keys(by),rows=[];
+   dates.forEach(d=>by[d].forEach((p,k)=>rows.push({date:d,meal:SLOTS[k],title:p.title,recipe_id:p.recipe_id||idOf(p.title)})));
+   const d=await sb.from('meal_plan').delete().in('date',dates);if(d.error)throw d.error;
+   const r=await sb.from('meal_plan').insert(rows);if(r.error)throw r.error}
+  const parts=[];
+  if(pl.length)parts.push('Added '+pl.length+' meal'+(pl.length>1?'s':'')+' to your plan');
+  if(rc.length)parts.push((pl.length?'saved ':'Saved ')+(made||rc.length)+' recipe'+((made||rc.length)>1?'s':''));
+  m.done=parts.join(' and ');
+  keepRender()})};
+H.cfviewplan=b=>{
+ const m=CHAT[+b.dataset.i],ds=arr(m&&m.plan).map(p=>p.date).sort();
+ if(ds.length){const diff=Math.floor((new Date(ds[0]+'T12:00')-new Date(ymd(new Date())+'T12:00'))/864e5/7);UI.pw=Math.max(0,Math.min(7,diff))}
+ UI.msub='plan';render()};
 H.cfgro=async()=>{
  if(!need())return;
  const base=addD(new Date(),UI.pw*7),from=ymd(base),to=ymd(addD(base,6)),ms=(S.plan||[]).filter(p=>p.date>=from&&p.date<=to);
@@ -223,7 +294,6 @@ H.cfsend=()=>{const i=$('#aiq');if(i){const t=i.value;i.value='';send(t)}};
 H.cfquick=b=>send(b.dataset.q);
 H.cfwipe=()=>{CHAT=[];run(async()=>{await sb.from('food_chat').delete().eq('user_id',ME.id);toast('Chat history cleared')})};
 H.cfgrochat=b=>{const m=CHAT[+b.dataset.i];if(m)groSheet(arr(m.groceries),'Groceries from chat')};
-H.cfplanchat=b=>{const m=CHAT[+b.dataset.i];if(m)planSheet(m.plan,'')};
 H.cfremchat=b=>{
  const m=CHAT[+b.dataset.i];if(!m)return;
  const me=mineRow(),r=m.remember||{},o={};
