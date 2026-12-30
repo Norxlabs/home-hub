@@ -1,7 +1,27 @@
 /* ===== Weather: Open-Meteo forecast, location, and the weather views ===== */
-const WX=c=>c===0?['☀️','Clear']:c<3?['🌤️','Partly cloudy']:c===3?['☁️','Cloudy']:c<50?['🌫️','Fog']:c<60?['🌦️','Drizzle']:c<70?['🌧️','Rain']:c<80?['❄️','Snow']:c<85?['🌧️','Showers']:c<90?['❄️','Snow showers']:['⛈️','Thunderstorms'];
+/* Colored line icons (same style as the menu icons) used everywhere a weather emoji used to be. They size with the text around them. */
+const WI=(()=>{
+ const sv=b=>'<svg class="wi" viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+b+'</svg>';
+ const cp='M14 38h20a8.5 8.5 0 0 0 1.4-16.9A12 12 0 0 0 12.2 24 7 7 0 0 0 14 38Z';
+ const cloud=(f,s,t)=>'<path d="'+cp+'" fill="'+f+'" stroke="'+s+'"'+(t?' transform="'+t+'"':'')+'/>';
+ const sun='<circle cx="24" cy="24" r="8" fill="#ffc83d" stroke="#f59e0b"/><path d="M36.5 24H41M32.8 32.8 36 36M24 36.5V41M15.2 32.8 12 36M11.5 24H7M15.2 15.2 12 12M24 11.5V7M32.8 15.2 36 12" stroke="#f59e0b"/>';
+ const L=['#eef3f8','#9db0c2'],G=['#c6d0da','#7f93a6'],D=['#9aa9b8','#5f7286'];
+ return{
+  clear:sv(sun),
+  moon:sv('<path d="M30 8a16 16 0 1 0 10 28 13 13 0 0 1-10-28Z" fill="#f6dd8a" stroke="#d4a72c"/>'),
+  partly:sv('<g transform="translate(-.8 -.8) scale(.7)">'+sun+'</g>'+cloud(L[0],L[1],'translate(9 8) scale(.82)')),
+  cloud:sv(cloud(G[0],G[1],'translate(10 -2) scale(.8)')+cloud(L[0],L[1],'translate(-1 3)')),
+  fog:sv(cloud(L[0],L[1],'translate(0 -6)')+'<path d="M12 36.5h24M16 42h16" stroke="#9db0c2"/>'),
+  drizzle:sv(cloud(G[0],G[1],'translate(0 -4)')+'<path d="M17 36l-1.5 4M25 36l-1.5 4M33 36l-1.5 4" stroke="#4aa3f0"/>'),
+  rain:sv(cloud(G[0],G[1],'translate(0 -4)')+'<path d="M16 35l-2.5 7M24 35l-2.5 7M32 35l-2.5 7" stroke="#2f86e8"/>'),
+  snow:sv(cloud(L[0],L[1],'translate(0 -4)')+'<g fill="#7cc8f7" stroke="#4aa3df" stroke-width="1.4"><circle cx="16" cy="38" r="2"/><circle cx="24" cy="43" r="2"/><circle cx="32" cy="38" r="2"/></g>'),
+  storm:sv(cloud(D[0],D[1],'translate(0 -6)')+'<path d="M26 28 19 39h5l-2 8 9-12h-5l3-7Z" fill="#ffc83d" stroke="#f59e0b" stroke-width="1.6"/>'),
+  sunrise:sv('<path d="M6 38h36" stroke="#9db0c2"/><path d="M14 38a10 10 0 0 1 20 0" fill="#ffc83d" stroke="#f59e0b"/><path d="M24 20V8M19 13l5-5 5 5" stroke="#f08a24"/>'),
+  sunset:sv('<path d="M6 38h36" stroke="#9db0c2"/><path d="M14 38a10 10 0 0 1 20 0" fill="#ffc83d" stroke="#f59e0b"/><path d="M24 8v12M19 15l5 5 5-5" stroke="#f08a24"/>')}})();
+(()=>{const s=document.createElement('style');s.textContent='.wi{display:inline-block;width:1em;height:1em;vertical-align:-.14em;flex:none}.sumt .ti .wi{width:26px;height:26px}';document.head.appendChild(s)})();
+const WX=c=>c===0?[WI.clear,'Clear']:c<3?[WI.partly,'Partly cloudy']:c===3?[WI.cloud,'Cloudy']:c<50?[WI.fog,'Fog']:c<60?[WI.drizzle,'Drizzle']:c<70?[WI.rain,'Rain']:c<80?[WI.snow,'Snow']:c<85?[WI.rain,'Showers']:c<90?[WI.snow,'Snow showers']:[WI.storm,'Thunderstorms'];
 let W=null,WXERR='',LOCASKED=false;
-const deg=n=>Math.round(n)+'°',ico=(c,h)=>c<=1&&(h<6||h>=18)?'🌙':WX(c)[0],hr=d=>d.toLocaleTimeString([],{hour:'numeric'}).replace(/\s/g,'').toLowerCase();
+const deg=n=>Math.round(n)+'°',ico=(c,h)=>c<=1&&(h<6||h>=18)?WI.moon:WX(c)[0],hr=d=>d.toLocaleTimeString([],{hour:'numeric'}).replace(/\s/g,'').toLowerCase();
 /* Location order: CONFIG.LAT/LON, then the saved location (device or city), else none. */
 const getLoc=()=>{if(CONFIG.LAT!=null)return{lat:CONFIG.LAT,lon:CONFIG.LON};try{return JSON.parse(localStorage.getItem('hubLoc'))}catch(e){return null}};
 const saveLoc=l=>{try{localStorage.setItem('hubLoc',JSON.stringify(l))}catch(e){}};
@@ -39,7 +59,7 @@ async function setCity(q){
 const locCard=()=>`<div class="hc"><h3>Location</h3>${WXERR?`<small class="warn">${esc(WXERR)}</small>`:''}<div class="row"><button class="btn" data-act="loc">Use this device’s location</button></div><div class="add"><input id="wxc" placeholder="City, for example Boston" enterkeyhint="search"><button class="btn p" data-act="wxcity">Set city</button></div></div>`;
 const hrCell=(x,lab)=>{const d=new Date(x.t);return `<div><small>${lab||hr(d)}</small><span>${ico(x.code,d.getHours())}</span><em>${x.pop>=20?x.pop+'%':'&nbsp;'}</em><b>${deg(x.temp)}</b></div>`};
 /* Hourly row with Sunrise and Sunset cells dropped in right after the hour each falls in. */
-const sunCell=(s,rise)=>`<div class="sunc"><small>${fmtT(s.slice(11,16))}</small><span>${rise?'🌅':'🌇'}</span><em>&nbsp;</em><b>${rise?'Sunrise':'Sunset'}</b></div>`;
+const sunCell=(s,rise)=>`<div class="sunc"><small>${fmtT(s.slice(11,16))}</small><span>${rise?WI.sunrise:WI.sunset}</span><em>&nbsp;</em><b>${rise?'Sunrise':'Sunset'}</b></div>`;
 const hrRow=(hrs,first)=>{
  const ev=[];W.daily.forEach(d=>{if(d.sunrise)ev.push([d.sunrise,1]);if(d.sunset)ev.push([d.sunset,0])});
  let h='';

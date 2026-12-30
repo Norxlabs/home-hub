@@ -45,7 +45,7 @@ function dec(){
  const m=$('#main');
  if(m){const n=TAB[UI.tab]||'home';if(m.dataset.ic!==n){m.dataset.ic=n;m.style.setProperty('--ic',mask(n))}}
  document.querySelectorAll('#main .empty:not([style]):not(.ico)').forEach(x=>x.classList.add('ico'));
- document.querySelectorAll('.sumt:not([data-i])').forEach(b=>{b.dataset.i='1';const i=b.querySelector('.ti');if(i)i.innerHTML=svg(b.dataset.t,26)});
+ document.querySelectorAll('.sumt:not([data-i])').forEach(b=>{b.dataset.i='1';const i=b.querySelector('.ti');if(i)i.innerHTML=b.dataset.t==='weather'&&typeof W!=='undefined'&&W&&W.current?ico(W.current.code,new Date().getHours()):svg(b.dataset.t,26)});
  document.querySelectorAll('.col h3:not([data-i]),.ev:not([data-i])').forEach(h=>{h.dataset.i='1';lead(h)});
  /* Buttons that are just a search or location emoji */
  document.querySelectorAll('button:not([data-i])').forEach(b=>{
