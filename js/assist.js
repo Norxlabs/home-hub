@@ -162,7 +162,10 @@ function paint(scroll){
   ?'<b>Clear this chat?</b><button type="button" class="btn p" data-act="aiclryes">Clear</button><button type="button" class="btn" data-act="aiclrno">Cancel</button>'
   :'<b>Ask AI</b>'+(MSGS.length?'<button type="button" class="btn" data-act="aiclr">Clear chat</button>':'')+'<button type="button" class="btn sq" data-act="aiclose" aria-label="Close">✕</button>';
  aim.innerHTML=MSGS.length?MSGS.map(bub).join(''):'<div class="csub" style="padding:8px">Ask about your calendar, the weather, your lists and meals. I can also add events, add groceries and plan dinners. I always ask before changing anything.</div>';
- document.getElementById('aiq').innerHTML=MSGS.length?'':QUICK.map(q=>'<button type="button" class="btn" data-act="aiqk" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('');
+ document.getElementById('aiq').innerHTML=MSGS.length?'':QUICK.map(q=>'<button type="button" class="btn" data-act="aiqk" data-q="'+esc(q)+'"'+(busy?' disabled':'')+'>'+esc(q)+'</button>').join('');
+ const sbtn=document.getElementById('ais'),why=document.getElementById('aiw');
+ if(sbtn){sbtn.disabled=busy;sbtn.textContent=busy?'Thinking…':'Send'}
+ if(why)why.textContent=busy?'Ask AI is still working on your last message. You can send again when it finishes.':'';
  if(scroll)aim.scrollTop=aim.scrollHeight}
 function fit(){
  const p=document.getElementById('aip');if(!p)return;
@@ -174,7 +177,7 @@ function openAI(q){
  if(!document.getElementById('aip')){
   const p=document.createElement('div');
   p.id='aip';p.setAttribute('role','dialog');p.setAttribute('aria-label','Ask AI');
-  p.innerHTML='<div class="aih" id="aih"></div><div class="aim" id="aim"></div><div class="aiq" id="aiq"></div><div class="aif"><input id="aii" placeholder="Ask or tell me what to do" enterkeyhint="send" autocomplete="off"><button type="button" class="btn p" data-act="aisend">Send</button></div>';
+  p.innerHTML='<div class="aih" id="aih"></div><div class="aim" id="aim"></div><div class="aiq" id="aiq"></div><div class="aiw" id="aiw" role="status" aria-live="polite"></div><div class="aif"><input id="aii" placeholder="Ask or tell me what to do" enterkeyhint="send" autocomplete="off"><button type="button" class="btn p" id="ais" data-act="aisend">Send</button></div>';
   document.body.appendChild(p);fit()}
  askClr=false;
  (loaded?Promise.resolve():load()).then(()=>{paint(true);if(q)send(q)})}
@@ -225,8 +228,8 @@ document.addEventListener('click',e=>{
  if(a==='cfask'||a==='cfquick'){e.stopImmediatePropagation();e.preventDefault();openAI(b.dataset.q)}
  else if(a==='aiopen'){e.stopImmediatePropagation();openAI()}
  else if(a==='aiclose')closeAI()
- else if(a==='aisend'){const i=document.getElementById('aii'),t=i?i.value:'';if(i)i.value='';send(t)}
- else if(a==='aiqk')send(b.dataset.q)
+ else if(a==='aisend'){if(busy)return;const i=document.getElementById('aii'),t=i?i.value:'';if(i)i.value='';send(t)}
+ else if(a==='aiqk'){if(!busy)send(b.dataset.q)}
  else if(a==='aiclr'){askClr=true;paint()}
  else if(a==='aiclrno'){askClr=false;paint()}
  else if(a==='aiclryes')clearChat()
@@ -235,7 +238,7 @@ document.addEventListener('click',e=>{
  else if(a==='aiskip'){const m=MSGS[+b.dataset.i];if(m){m.state='skipped';paint()}}},true);
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.getElementById('aip')){closeAI();return}
- if(e.key==='Enter'&&e.target&&e.target.id==='aii'){e.preventDefault();const b=document.querySelector('#aip [data-act=aisend]');if(b)b.click()}});
+ if(e.key==='Enter'&&e.target&&e.target.id==='aii'){e.preventDefault();const b=document.querySelector('#aip [data-act=aisend]');if(b&&!b.disabled)b.click()}});
 
 const css=[
  '.aib{width:44px;height:44px;border-radius:50%;flex:none;margin-left:auto;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--acc);cursor:pointer}',
@@ -248,8 +251,11 @@ const css=[
  '.aiq{display:flex;gap:8px;overflow-x:auto;flex:none;padding:8px 0;scrollbar-width:none}',
  '.aiq:empty{display:none}',
  '.aiq .btn{flex:none;white-space:nowrap}',
+ '.aiw{flex:none;font-size:14px;line-height:1.3;color:var(--ink);padding:6px 2px 0}',
+ '.aiw:empty{display:none}',
  '.aif{display:flex;gap:8px;flex:none;padding:8px 0}',
  '.aif input{flex:1;min-width:0}',
+ '.aif .btn:disabled,.aiq .btn:disabled{opacity:.55}',
  '.aic{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden;color:var(--ink)}',
  '.aic .al{padding:9px 12px;font-size:15px;line-height:1.35}',
  '.aic .al+.al{border-top:1px solid var(--line)}',
