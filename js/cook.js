@@ -12,7 +12,7 @@ st.textContent='.mawk{display:flex;align-items:center;justify-content:space-betw
  '.mtm .btn{min-height:48px}'+
  '#cfacts{display:flex;flex-direction:column;gap:10px}'+
  '.mnrb{display:flex;gap:8px}.mnrb .btn.p{flex:1}.mnrb input{flex:1;min-width:0}'+
- '#cfst{min-height:22px}';
+ '#cfst{min-height:22px;margin:4px 0 8px;line-height:1.4;font-size:14px}';
 document.head.appendChild(st);
 
 /* ---------- New recipe: stays open while the AI reads a photo, a pasted image or a link ---------- */
@@ -30,7 +30,7 @@ sheetRecipe=function(){
  nrTok++;nrBusy=false;
  sheet('<h2>New recipe</h2><div id="cfacts"><div class="mnrb"><button type="button" class="btn p" data-act="cfnrimg">Photo or screenshot</button><button type="button" class="btn" data-act="cfnrpaste">Paste</button></div><div class="mnrb"><input id="cfu1" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Or paste a recipe link"><button type="button" class="btn" data-act="cfnrurl">Read</button></div></div>'+
   '<div id="cfst" class="csub">The AI reads it, names it, and fills in the details below. You check everything before saving.</div><input type="hidden" id="cfnru" value="">'+
-  '<span class="ms-l">Recipe</span><input id="f1" placeholder="Recipe name"><div class="add"><input id="cfm" inputmode="numeric" placeholder="Minutes"><input id="cfs" placeholder="Source"></div><textarea id="f2" placeholder="Ingredients, one per line"></textarea><textarea id="f3" placeholder="Steps, one per line"></textarea>'+
+  '<input id="f1" placeholder="Recipe name" aria-label="Recipe name"><div class="add"><input id="cfm" inputmode="numeric" placeholder="Minutes"><input id="cfs" placeholder="Source"></div><textarea id="f2" placeholder="Ingredients, one per line"></textarea><textarea id="f3" placeholder="Steps, one per line"></textarea>'+
   '<div class="row"><button class="btn p" data-act="cfnrsave">Save recipe</button><button class="btn" data-act="close">Cancel</button></div>')};
 
 function shrink(file){
