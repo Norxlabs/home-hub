@@ -110,8 +110,8 @@ async function waitJob(id){
    if(d.status==='done')return d.result;
    if(d.status==='error')throw new Error(d.error||'The AI helper could not answer.');
    if(Date.now()-new Date(d.created_at).getTime()>240000)throw new Error('That took too long. Try again in a minute.')
-  }else if(++miss>40)throw new Error('Lost contact with the server. Check your connection and try again.');
-  await sleep(2000)}}
+  }else if(++miss>80)throw new Error('Lost contact with the server. Check your connection and try again.');
+  await sleep(1000)}}
 async function send(text){
  text=(text||'').trim();if(!text||busy)return;
  if(!ok()){toast('Sign in to use this');return}
@@ -149,7 +149,10 @@ function bub(m,i){
   if(m.state==='pending'||m.state==='error'){
    const left=A.filter(a=>!a.ok).length;
    x+='<div class="row"><button type="button" class="btn p" data-act="aido" data-i="'+i+'"'+(m.applying?' disabled':'')+'>'+(m.applying?'Working…':m.state==='error'?'Try again':'Do it'+(left>1?' ('+left+')':''))+'</button>'+(m.applying?'':'<button type="button" class="btn" data-act="aiskip" data-i="'+i+'">Skip</button>')+'</div>'}
-  else if(m.state==='done')x+='<div class="csub" style="margin-top:6px">Done</div>';
+  else if(m.state==='done'){
+   x+='<div class="csub" style="margin-top:6px">Done</div>';
+   const g=A.find(a=>a.type==='add_items'&&a.ok);
+   if(g)x+='<div class="row"><button type="button" class="btn" data-act="aigo" data-l="'+esc(g.list_id)+'">View list</button></div>'}
   else if(m.state==='skipped')x+='<div class="csub" style="margin-top:6px">Skipped</div>';
   if(m.err)x+='<div class="warn" style="margin-top:6px">'+esc(m.err)+'</div>'}
  return '<div class="mcm '+(m.role==='user'?'user':m.bad?'err':'')+'">'+html(m.text)+x+'</div>'}
@@ -176,6 +179,27 @@ function openAI(q){
  askClr=false;
  (loaded?Promise.resolve():load()).then(()=>{paint(true);if(q)send(q)})}
 function closeAI(){const p=document.getElementById('aip');if(p)p.remove()}
+
+/* ---------- Open a list from the panel or from the "items added" message ---------- */
+function goList(id){
+ let L=listOf(id);
+ if(!L)L=S.lists.find(x=>/grocer/i.test(x.name))||S.lists[0];
+ closeAI();closeSheet();
+ UI.tab='lists';if(L)UI.list=L.id;render()}
+let lastList='',lastAt=0;
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-act=cfadd]');if(!b)return;
+ const s=document.querySelector('#cgl .btn.p');
+ lastList=s?s.dataset.id:'';lastAt=Date.now()},true);
+const _toast=toast;
+toast=function(t,ms){
+ const hit=Date.now()-lastAt<10000&&/\d+\s+items?/i.test(String(t));
+ _toast(hit?String(t)+' · Tap to view':t,hit?7000:ms);
+ if(!hit)return;
+ const els=document.querySelectorAll('#toast'),el=els[els.length-1];
+ if(!el)return;
+ el.style.cursor='pointer';
+ el.onclick=()=>{el.remove();goList(lastList)}};
 
 /* ---------- Top bar button, and Ask AI removed from Meals ---------- */
 const _rr=render;
@@ -206,6 +230,7 @@ document.addEventListener('click',e=>{
  else if(a==='aiclr'){askClr=true;paint()}
  else if(a==='aiclrno'){askClr=false;paint()}
  else if(a==='aiclryes')clearChat()
+ else if(a==='aigo')goList(b.dataset.l)
  else if(a==='aido')doIt(+b.dataset.i)
  else if(a==='aiskip'){const m=MSGS[+b.dataset.i];if(m){m.state='skipped';paint()}}},true);
 document.addEventListener('keydown',e=>{
