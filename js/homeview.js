@@ -1,5 +1,7 @@
 /* ===== Home screen redesign: quick actions, Today hero, slim weather, Coming up, groceries, notes, collapsible What's new ===== */
 (function(){
+/* After Clear chat the app reloads. Come back to the Ask AI screen instead of Home. */
+try{if(localStorage.getItem('hhAfter')==='ask'){localStorage.removeItem('hhAfter');UI.tab='meals';UI.msub='ask'}}catch(e){}
 const KEYS=['quick','hero','wx','week','lists','notes','news'];
 const NAMES={quick:'Quick actions',hero:'Today',wx:'Weather',week:'Coming up',lists:'Groceries',notes:'Notes',news:'What’s new'};
 const o2=(d,o)=>d.toLocaleDateString(undefined,o);
@@ -92,10 +94,35 @@ viewHome=function(){
   return hid?h.replace(/^<div/,'<div data-off="1"'):h}).join('');
  return hd+'<div class="home'+(ed?' editing':'')+'">'+cards+(ed?'':cardPush())+foot()+'</div>'};
 
+/* ---------- Recipes: a plain list with search, filter chips and a Sort menu ---------- */
+const SORTS=[['new','Newest'],['az','A–Z'],['time','Quickest'],['fav','Favorites first']];
+const arr2=v=>Array.isArray(v)?v:[];
+function recList(){
+ const R=S.recipes||[],q=(UI.q||'').toLowerCase(),sk=SORTS.some(s=>s[0]===UI.sort)?UI.sort:'new';
+ const L=R.filter(x=>(!UI.src||UI.src==='all'||(UI.src==='fav'?x.fav:(x.src||'Mine')===UI.src))&&(!q||(x.title+' '+arr2(x.ing).join(' ')).toLowerCase().includes(q)));
+ const byT=(a,b)=>String(a.title).localeCompare(String(b.title));
+ L.sort(sk==='az'?byT:sk==='time'?(a,b)=>((a.time||9e9)-(b.time||9e9))||byT(a,b):sk==='fav'?(a,b)=>(b.fav?1:0)-(a.fav?1:0)||byT(a,b):(a,b)=>(b.ts||0)-(a.ts||0));
+ const n=L.length+(L.length===1?' recipe':' recipes');
+ if(!L.length)return{n,html:'<div class="rl-e">'+(R.length?'No matches.':'No recipes yet.<div class="row" style="justify-content:center;margin-top:12px"><button class="btn p" data-act="cfask" data-q="Suggest 5 easy dinner recipes and save them">Ask AI for recipes</button><button class="btn" data-act="samples">Load samples</button></div>')+'</div>'};
+ return{n,html:L.map(x=>'<div class="rl-r"><button type="button" class="rl-b" data-act="rec" data-id="'+x.id+'"><span class="rl-t">'+esc(x.title)+'</span><span class="rl-m">'+(x.time?x.time+' min · ':'')+esc(x.src||'Mine')+'</span></button><button type="button" class="rl-f'+(x.fav?' on':'')+'" data-act="fav" data-id="'+x.id+'" aria-label="Favorite">'+(x.fav?'♥':'♡')+'</button></div>').join('')}}
+function recControls(){
+ const srcs=[...new Set((S.recipes||[]).map(x=>x.src||'Mine'))],F=[['all','All'],['fav','♥ Favorites']].concat(srcs.map(x=>[x,x])),r=recList(),sk=SORTS.some(s=>s[0]===UI.sort)?UI.sort:'new';
+ return '<input id="rq" placeholder="Search recipes or ingredients" value="'+esc(UI.q||'')+'" autocomplete="off"><div class="rl-chips">'+F.map(([k,t])=>'<button type="button" class="btn'+((UI.src||'all')===k?' p':'')+'" data-act="srcf" data-id="'+esc(k)+'">'+esc(t)+'</button>').join('')+'</div><div class="rl-bar"><span id="rcnt" class="csub">'+r.n+'</span><label class="rl-sort"><span class="csub">Sort</span><select id="rsort" aria-label="Sort recipes">'+SORTS.map(([k,t])=>'<option value="'+k+'"'+(sk===k?' selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="rl" id="rg">'+r.html+'</div>'}
+recipeGrid=function(){const r=recList(),c=document.getElementById('rcnt');if(c)c.textContent=r.n;return r.html};
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='rsort'){UI.sort=e.target.value;render()}});
+const _sy=sync;
+sync=async function(){
+ const a=document.activeElement;
+ if(a&&a.id==='rsort'){try{await api.load()}catch(e){}return}
+ return _sy()};
+
 /* ---------- Ask AI: a Clear chat link above the conversation ---------- */
 const _vr2=viewRecipes;
 viewRecipes=function(){
  let h=_vr2.apply(this,arguments);
+ if(UI.tab==='meals'&&UI.msub==='recipes'&&!UI.recipe){
+  const i=h.indexOf('<input id="rq"');
+  if(i>=0)h=h.slice(0,i)+recControls()}
  if(UI.tab==='meals'&&UI.msub==='ask'&&h.indexOf('class="mcm')>=0)
   h=h.replace('<div class="mcht" id="aichat">','<div class="hv-clr"><button type="button" class="hv-lnk" data-act="aiclear">Clear chat</button></div><div class="mcht" id="aichat">');
  return h};
@@ -105,7 +132,7 @@ async function clearChat(){
  try{
   const r=await sb.from('food_chat').delete().eq('user_id',ME.id);
   if(r.error)throw r.error;
-  try{localStorage.removeItem('hh_job_'+ME.id)}catch(e){}
+  try{localStorage.removeItem('hh_job_'+ME.id);localStorage.setItem('hhAfter','ask')}catch(e){}
   location.reload()}
  catch(e){toast('Could not clear the chat. Try again.')}}
 
@@ -178,6 +205,25 @@ const css=[
  '.hv-it+.hv-it{border-top:1px solid var(--line)}',
  '.hv-ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--mut);flex:none}',
  '.hv-nw{flex:1;text-align:left;font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;min-height:44px;cursor:pointer}',
+ /* Recipe list */
+ '.rl-chips{display:flex;gap:8px;overflow-x:auto;flex:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}',
+ '.rl-chips::-webkit-scrollbar{display:none}',
+ '.rl-chips .btn{flex:none;white-space:nowrap;min-height:40px}',
+ '.rl-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}',
+ '.rl-sort{display:flex;align-items:center;gap:8px}',
+ '.rl-sort select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;padding:0 10px}',
+ '.rl{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}',
+ '.rl-r{display:flex;align-items:center}',
+ '.rl-r+.rl-r{border-top:1px solid var(--line)}',
+ '.rl-b{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;padding:12px 4px 12px 16px;min-height:60px;font:inherit;color:inherit;background:none;border:0;cursor:pointer}',
+ '.rl-t{font-weight:600;line-height:1.25}',
+ '.rl-m{color:var(--mut);font-size:14px}',
+ '.rl-f{width:48px;height:48px;flex:none;font-size:22px;color:var(--mut);background:none;border:0;cursor:pointer}',
+ '.rl-f.on{color:var(--acc)}',
+ '.rl-e{padding:20px;text-align:center;color:var(--mut)}',
+ '@media(max-width:700px){.rl{flex:none;overflow:visible}}',
+ /* No letter tiles in the recipe picker either */
+ '.mrsw{display:none}',
  /* Meals tab: the shared empty-state style stacked a big sparkle emoji and 28px of padding into every empty day. Make empty days a normal one-line row. */
  '.mmeal.empty{flex-direction:row;align-items:center;text-align:left;gap:8px;padding:0 6px}',
  '.mmeal.empty::before{content:none!important;display:none!important}',
