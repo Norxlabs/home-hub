@@ -32,7 +32,15 @@ const css=[
  '#main .hd .aib,#main .hd .av,#main .hd .aib+.av{margin-left:0}',
  '.hdsub{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;flex:none;margin:-2px 0 2px;color:var(--mut)}',
  '.hdsub b{color:var(--ink);font-size:18px;font-weight:700}',
- '#main .hdsub .ttl2{font:inherit;font-size:18px;font-weight:700;color:var(--ink);background:none;border:0;padding:0;min-height:40px;display:inline-flex;align-items:center;cursor:pointer}'
+ '#main .hdsub .ttl2{font:inherit;font-size:18px;font-weight:700;color:var(--ink);background:none;border:0;padding:0;min-height:40px;display:inline-flex;align-items:center;cursor:pointer}',
+ /* Room below the iPhone and iPad status bar, the same on every page */
+ '#main{padding-top:calc(env(safe-area-inset-top,0px) + 14px)!important}',
+ '@media(max-width:700px){#main{padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important}#rail{padding-top:4px!important}}',
+ '@media(min-width:701px) and (min-height:521px){#rail{padding-top:calc(env(safe-area-inset-top,0px) + 16px)!important}}',
+ '#aip{padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important}',
+ '.cz-wall{padding-top:calc(env(safe-area-inset-top,0px) + 20px)!important}',
+ /* A solid strip behind the status bar, so scrolling content does not show through blurred */
+ 'body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:8;pointer-events:none}'
 ].join('');
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 })();
