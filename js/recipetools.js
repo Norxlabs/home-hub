@@ -1,4 +1,4 @@
-/* ===== Recipe tools: edit a recipe, tags with filter chips, and clean HTML codes out of saved text ===== */
+/* ===== Recipe tools: edit a recipe, tags with filter chips, swipe to delete, and clean HTML codes out of saved text ===== */
 (function(){
 const arr=v=>Array.isArray(v)?v:[];
 const NL=String.fromCharCode(10);
@@ -54,7 +54,7 @@ function list(){
  const n=L.length+(L.length===1?' recipe':' recipes');
  if(!L.length)return{n,html:'<div class="rl-e">'+(R.length?'No matches.':'No recipes yet.<div class="row" style="justify-content:center;margin-top:12px"><button class="btn p" data-act="cfask" data-q="Suggest 5 easy dinner recipes and save them">Ask AI for recipes</button><button class="btn" data-act="samples">Load samples</button></div>')+'</div>'};
  const meta=x=>[x.time?x.time+' min':''].concat(arr(x.tags)).filter(Boolean).join(' · ');
- return{n,html:L.map(x=>'<div class="rl-r"><button type="button" class="rl-b" data-act="rec" data-id="'+x.id+'"><span class="rl-t">'+esc(x.title)+'</span>'+(meta(x)?'<span class="rl-m">'+esc(meta(x))+'</span>':'')+'</button><button type="button" class="rl-f'+(x.fav?' on':'')+'" data-act="fav" data-id="'+x.id+'" aria-label="Favorite">'+(x.fav?'♥':'♡')+'</button></div>').join('')}}
+ return{n,html:L.map(x=>'<div class="rl-w"><button type="button" class="rl-d" data-act="rcdel" data-id="'+x.id+'" aria-label="Delete '+esc(x.title)+'">Delete</button><div class="rl-r"><button type="button" class="rl-b" data-act="rec" data-id="'+x.id+'"><span class="rl-t">'+esc(x.title)+'</span>'+(meta(x)?'<span class="rl-m">'+esc(meta(x))+'</span>':'')+'</button><button type="button" class="rl-f'+(x.fav?' on':'')+'" data-act="fav" data-id="'+x.id+'" aria-label="Favorite">'+(x.fav?'♥':'♡')+'</button></div></div>').join('')}}
 function controls(){
  const sf=srcNow(),sk=SORTS.some(s=>s[0]===UI.sort)?UI.sort:'new',r=list();
  const F=[['all','All'],['fav','♥ Favorites']].concat(allTags().map(t=>['t:'+t,t]));
@@ -91,11 +91,53 @@ sheetRecipe=function(){
   i.id='cftg';i.placeholder='Tags, separated by commas';i.autocomplete='off';
   f.parentElement.after(i)}};
 
+/* ---------- Swipe a recipe row left to reveal Delete ---------- */
+const OPEN=96;
+let sw=null,movedAt=0;
+const rowOf=t=>t&&t.closest?t.closest('.rl-w'):null;
+const setX=(w,x)=>{const r=w.querySelector('.rl-r');if(r)r.style.transform=x?'translateX('+x+'px)':''};
+const closeAll=except=>document.querySelectorAll('.rl-w.open').forEach(w=>{if(w!==except){w.classList.remove('open');setX(w,0)}});
+document.addEventListener('touchstart',e=>{
+ const w=rowOf(e.target);
+ if(!w||e.touches.length!==1){sw=null;if(!w)closeAll();return}
+ closeAll(w);
+ const t=e.touches[0];
+ sw={w,x:t.clientX,y:t.clientY,base:w.classList.contains('open')?-OPEN:0,on:false,cur:null}},{passive:true});
+document.addEventListener('touchmove',e=>{
+ if(!sw)return;
+ const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+ if(!sw.on){
+  if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){sw=null;return}
+  if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){sw.on=true;sw.w.classList.add('drag')}else return}
+ sw.cur=Math.max(-OPEN,Math.min(0,sw.base+dx));
+ setX(sw.w,sw.cur)},{passive:true});
+const endSwipe=()=>{
+ if(!sw)return;
+ const s=sw;sw=null;
+ if(!s.on)return;
+ s.w.classList.remove('drag');
+ const x=s.cur===null?s.base:s.cur,open=x<-OPEN/2;
+ s.w.classList.toggle('open',open);setX(s.w,open?-OPEN:0);movedAt=Date.now()};
+document.addEventListener('touchend',endSwipe,{passive:true});
+document.addEventListener('touchcancel',endSwipe,{passive:true});
+document.addEventListener('click',e=>{
+ if(!rowOf(e.target))return;
+ if(Date.now()-movedAt<400){e.stopImmediatePropagation();e.preventDefault();return}
+ if(e.target.closest('.rl-w.open .rl-r')){e.stopImmediatePropagation();e.preventDefault();closeAll()}},true);
+
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act;
  if(a==='cfnrsave'){const t=document.getElementById('cftg');pendingTags=parseTags(t?t.value:'')}
  else if(a==='rcedit'){const r=(S.recipes||[]).find(x=>x.id===UI.recipe);if(r)editSheet(r)}
+ else if(a==='rcdel'){
+  const r=(S.recipes||[]).find(x=>x.id===b.dataset.id);if(!r)return;
+  sheet('<h2>Delete this recipe?</h2><div class="csub">"'+esc(r.title)+'" will be removed for everyone in your home. This cannot be undone.</div><div class="row"><button type="button" class="btn" style="background:#c62828;border-color:#c62828;color:#fff" data-act="rcdelyes" data-id="'+esc(r.id)+'">Delete</button><button type="button" class="btn" data-act="close">Cancel</button></div>')}
+ else if(a==='rcdelyes'){
+  const id=b.dataset.id;
+  closeSheet();
+  run(async()=>{chk(await sb.from('recipes').delete().eq('id',id))});
+  toast('Recipe deleted')}
  else if(a==='rctag'){
   const i=document.getElementById('re4');if(!i)return;
   const cur=parseTags(i.value),t=b.dataset.t,k=t.toLowerCase();
@@ -114,7 +156,12 @@ document.addEventListener('click',e=>{
 
 const css=[
  '.rtags{display:flex;gap:6px;flex-wrap:wrap;flex:none}',
- '.rtag{padding:4px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--ink)}'
+ '.rtag{padding:4px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--ink)}',
+ '.rl-w{position:relative;overflow:hidden}',
+ '.rl-w+.rl-w{border-top:1px solid var(--line)}',
+ '.rl-w .rl-r{position:relative;z-index:1;background:var(--card);transition:transform .2s ease;touch-action:pan-y}',
+ '.rl-w.drag .rl-r{transition:none}',
+ '.rl-d{position:absolute;top:0;right:0;bottom:0;width:96px;background:#c62828;color:#fff;border:0;font:inherit;font-weight:700;cursor:pointer}'
 ].join('');
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 })();
