@@ -92,6 +92,23 @@ viewHome=function(){
   return hid?h.replace(/^<div/,'<div data-off="1"'):h}).join('');
  return hd+'<div class="home'+(ed?' editing':'')+'">'+cards+(ed?'':cardPush())+foot()+'</div>'};
 
+/* ---------- Ask AI: a Clear chat link above the conversation ---------- */
+const _vr2=viewRecipes;
+viewRecipes=function(){
+ let h=_vr2.apply(this,arguments);
+ if(UI.tab==='meals'&&UI.msub==='ask'&&h.indexOf('class="mcm')>=0)
+  h=h.replace('<div class="mcht" id="aichat">','<div class="hv-clr"><button type="button" class="hv-lnk" data-act="aiclear">Clear chat</button></div><div class="mcht" id="aichat">');
+ return h};
+async function clearChat(){
+ if(!sb||!ME)return;
+ closeSheet();
+ try{
+  const r=await sb.from('food_chat').delete().eq('user_id',ME.id);
+  if(r.error)throw r.error;
+  try{localStorage.removeItem('hh_job_'+ME.id)}catch(e){}
+  location.reload()}
+ catch(e){toast('Could not clear the chat. Try again.')}}
+
 /* ---------- Actions ---------- */
 function groSheet(){
  const L=gro();if(!L){toast('Make a list first');return}
@@ -107,6 +124,8 @@ document.addEventListener('click',e=>{
  const a=b.dataset.act,id=b.dataset.id;
  if(a==='hvgro')groSheet()
  else if(a==='hvnote')noteSheet()
+ else if(a==='aiclear')sheet('<h2>Clear this chat?</h2><small class="csub">This removes your Ask AI messages. Your saved recipes and meal plan stay.</small><div class="row"><button class="btn p" data-act="aiclearyes">Clear chat</button><button class="btn" data-act="close">Cancel</button></div>')
+ else if(a==='aiclearyes')clearChat()
  else if(a==='hvgrosave'){
   const i=$('#hg1'),t=i?i.value.trim():'',L=gro();
   if(t&&L){run(()=>api.addItem(L,t));toast('Added '+t,1800);i.value='';i.focus();render()}}
@@ -140,6 +159,8 @@ const css=[
  '.hv-din span{font-weight:600;min-width:0}',
  '.hv-cnt{color:var(--mut);font-size:14px}',
  '.hv-lnk{font:inherit;font-weight:600;color:var(--acc);background:none;border:0;padding:0;cursor:pointer}',
+ '.hv-clr{display:flex;justify-content:flex-end;flex:none}',
+ '.hv-clr .hv-lnk{min-height:40px;padding:0 4px}',
  '.hv-wxr{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:84px;cursor:pointer}',
  '.hv-wl{display:flex;align-items:center;gap:10px;min-width:0}',
  '.hv-wi{font-size:44px;line-height:1;flex:none}',
