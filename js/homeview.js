@@ -157,7 +157,9 @@ const css=[
  '.hv-it+.hv-it{border-top:1px solid var(--line)}',
  '.hv-ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--mut);flex:none}',
  '.hv-nw{flex:1;text-align:left;font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;min-height:44px;cursor:pointer}',
- /* Meals tab: empty days read as a soft "Add meal" and the big dinner prompt is hidden */
+ /* Meals tab: the shared empty-state style stacked a big sparkle emoji and 28px of padding into every empty day. Make empty days a normal one-line row. */
+ '.mmeal.empty{flex-direction:row;align-items:center;text-align:left;gap:8px;padding:0 6px}',
+ '.mmeal.empty::before{content:none!important;display:none!important}',
  '.mmeal.empty .mt{font-size:0}',
  '.mmeal.empty .mt::after{content:"Add meal";font-size:15px;font-weight:400;color:var(--mut)}',
  '.mhero.idle{display:none}'
