@@ -32,12 +32,13 @@ function cardHero(){
  else{
   big=all.length?'Done for today':'Free day';
   const tm=dayEv(ymd(addD(now,1)))[0];
-  sub=tm?'Tomorrow: '+tm.title+(tm.time?' · '+fmtT(tm.time):''):'Nothing else scheduled'}
+  sub=tm?'Tomorrow: '+tm.title+(tm.time?' · '+fmtT(tm.time):''):''}
  const dn=(S.plan||[]).filter(p=>p.date===t).sort((a,b)=>(a.meal==='dinner'?0:1)-(b.meal==='dinner'?0:1))[0];
  const L=gro(),n=L?L.items.filter(i=>!i.done).length:0;
- const meal=dn?'<button type="button" class="hv-din" data-act="tab" data-t="meals"><i>'+(dn.meal==='dinner'?'Tonight':'Lunch')+'</i><span>'+esc(dn.title)+'</span></button>':(ME?'<button type="button" class="hv-din" data-act="tab" data-t="meals"><i>Dinner</i><span>Plan tonight’s dinner</span></button>':'');
- const cnt=all.length+' event'+(all.length===1?'':'s')+' today'+(L?' · '+n+' to buy':'');
- return '<div class="hc wide hv-hero"><button type="button" class="hv-nx" data-act="tab" data-t="cal"><small>'+lab+'</small><b>'+esc(big)+'</b><span>'+esc(sub)+'</span></button>'+meal+'<div class="hv-cnt">'+cnt+'</div></div>'}
+ const meal=dn?'<button type="button" class="hv-din" data-act="tab" data-t="meals"><i>'+(dn.meal==='dinner'?'Tonight':'Lunch')+'</i><span>'+esc(dn.title)+'</span></button>':'';
+ const lnk=ME&&!dn?' · <button type="button" class="hv-lnk" data-act="cfpick" data-d="'+t+'" data-m="dinner">+ Dinner</button>':'';
+ const cnt=all.length+' event'+(all.length===1?'':'s')+' today'+(L?' · '+n+' to buy':'')+lnk;
+ return '<div class="hc wide hv-hero"><button type="button" class="hv-nx" data-act="tab" data-t="cal"><small>'+lab+'</small><b>'+esc(big)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</button>'+meal+'<div class="hv-cnt">'+cnt+'</div></div>'}
 
 function cardWxSlim(){
  if(!W||!W.current)return cardWx();
@@ -51,8 +52,8 @@ function cardWeek(){
   const d=addD(now,i),k=ymd(d),L=dayEv(k),M=mealHtml(k);
   if(i>0&&!L.length&&!M)continue;
   if(L.length||M)any=true;
-  h+='<div class="hv-d"><button type="button" class="cz-dh" data-act="day" data-d="'+k+'"><span class="cz-dn'+(i===0?' hv-t':'')+'">'+d.getDate()+'</span><span class="cz-dl"><b>'+(i===0?'Today':i===1?'Tomorrow':o2(d,{weekday:'long'}))+'</b><small>'+o2(d,{month:'short',day:'numeric'})+(i===0&&!L.length&&!M?' · Nothing planned':'')+'</small></span>'+wxChip(k)+'</button>'+L.map(ecard).join('')+M+'</div>'}
- return '<div class="hc wide"><div class="hv-h"><h3>Coming up</h3><button class="btn" data-act="tab" data-t="cal">Calendar</button></div><div class="cz hv-in">'+h+(any?'':'<div class="cz-no">Nothing scheduled the next few days.</div>')+'</div></div>'}
+  h+='<div class="hv-d"><button type="button" class="cz-dh" data-act="day" data-d="'+k+'"><span class="cz-dn'+(i===0?' hv-t':'')+'">'+d.getDate()+'</span><span class="cz-dl"><b>'+(i===0?'Today':i===1?'Tomorrow':o2(d,{weekday:'long'}))+'</b><small>'+o2(d,{month:'short',day:'numeric'})+'</small></span>'+wxChip(k)+'</button>'+L.map(ecard).join('')+M+'</div>'}
+ return '<div class="hc wide"><div class="hv-h"><h3>Coming up</h3><button class="btn" data-act="tab" data-t="cal">Calendar</button></div><div class="cz hv-in">'+h+(any?'':'<div class="cz-no">No events</div>')+'</div></div>'}
 
 function cardLists(){
  const L=gro();if(!L)return '';
@@ -138,6 +139,7 @@ const css=[
  '.hv-din i{font-style:normal;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--acc);flex:none}',
  '.hv-din span{font-weight:600;min-width:0}',
  '.hv-cnt{color:var(--mut);font-size:14px}',
+ '.hv-lnk{font:inherit;font-weight:600;color:var(--acc);background:none;border:0;padding:0;cursor:pointer}',
  '.hv-wxr{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:84px;cursor:pointer}',
  '.hv-wl{display:flex;align-items:center;gap:10px;min-width:0}',
  '.hv-wi{font-size:44px;line-height:1;flex:none}',
@@ -154,7 +156,11 @@ const css=[
  '.hv-it{display:flex;align-items:center;gap:12px;min-height:48px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}',
  '.hv-it+.hv-it{border-top:1px solid var(--line)}',
  '.hv-ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--mut);flex:none}',
- '.hv-nw{flex:1;text-align:left;font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;min-height:44px;cursor:pointer}'
+ '.hv-nw{flex:1;text-align:left;font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;min-height:44px;cursor:pointer}',
+ /* Meals tab: empty days read as a soft "Add meal" and the big dinner prompt is hidden */
+ '.mmeal.empty .mt{font-size:0}',
+ '.mmeal.empty .mt::after{content:"Add meal";font-size:15px;font-weight:400;color:var(--mut)}',
+ '.mhero.idle{display:none}'
 ].join('');
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 })();

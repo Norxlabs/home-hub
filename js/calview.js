@@ -29,7 +29,7 @@ function vSched(){
  for(let i=0;i<UI.cn;i++){
   const d=addD(UI.cur,i),k=ymd(d),L=evs(k),M=mealHtml(k),emp=!L.length&&!M;
   const lab=k===t?'Today':k===tm?'Tomorrow':o2(d,{weekday:'long'}),dt=o2(d,{month:'short',day:'numeric'});
-  h+='<section class="cz-day'+(k===t?' today':'')+(emp?' emp':'')+'"><button type="button" class="cz-dh" data-act="day" data-d="'+k+'"><span class="cz-dn">'+d.getDate()+'</span><span class="cz-dl"><b>'+lab+'</b><small>'+dt+(emp?' · Nothing planned':'')+'</small></span>'+wxChip(k)+'</button>'+L.map(ecard).join('')+M+'</section>'}
+  h+='<section class="cz-day'+(k===t?' today':'')+(emp?' emp':'')+'"><button type="button" class="cz-dh" data-act="day" data-d="'+k+'"><span class="cz-dn">'+d.getDate()+'</span><span class="cz-dl"><b>'+lab+'</b><small>'+dt+'</small></span>'+wxChip(k)+'</button>'+L.map(ecard).join('')+M+'</section>'}
  return h+'<button type="button" class="btn" data-act="cmore">Show more days</button></div>'}
 
 /* ---------- Day: week strip, all-day items, hour timeline with a now line ---------- */
@@ -53,7 +53,7 @@ function vDay(){
   tl+='<button type="button" class="cz-bk" style="--pc:'+evCol(it.e)+';top:'+top+'px;height:'+(RH-3)+'px;left:calc(52px + (100% - 52px) * '+(it.c/it.n)+');width:calc((100% - 52px) * '+(1/it.n)+' - 4px)" data-act="editEv" data-id="'+esc(it.e.id)+'"><b>'+esc(it.e.title)+'</b><small>'+fmtT(it.e.time)+'</small></button>'});
  if(k===t&&nowM>=lo*60&&nowM<=hi*60)tl+='<div class="cz-now" style="top:'+((nowM-lo*60)/60*RH)+'px"></div>';
  const top=(ad.length||meals(k).length)?'<div class="cz-s" style="gap:8px;margin-bottom:12px">'+ad.map(ecard).join('')+mealHtml(k)+'</div>':'';
- const body=timed.length||k===t?'<div class="cz-tl" style="height:'+((hi-lo)*RH+10)+'px">'+tl+'</div>':(all.length||meals(k).length?'':'<div class="cz-no">Nothing scheduled. Tap “+ Event” to add something.</div>');
+ const body=timed.length||k===t?'<div class="cz-tl" style="height:'+((hi-lo)*RH+10)+'px">'+tl+'</div>':(all.length||meals(k).length?'':'<div class="cz-no">No events</div>');
  return strip+top+body}
 
 /* ---------- Week: seven day cards (swipe sideways on a phone) ---------- */
@@ -63,8 +63,7 @@ function vWeek(){
   const d=addD(ws,i),k=ymd(d),L=evs(k),M=meals(k);
   return '<div class="cz-wc'+(k===t?' tod':'')+'"><button type="button" class="cz-wh" data-act="day" data-d="'+k+'"><small>'+o2(d,{weekday:'short'})+'</small><b>'+d.getDate()+'</b>'+wxChip(k)+'</button>'+
    L.map(e=>'<button type="button" class="cz-we" style="--pc:'+evCol(e)+'" data-act="editEv" data-id="'+esc(e.id)+'">'+(e.time?'<small>'+fmtT(e.time)+'</small>':'')+'<b>'+esc(e.title)+'</b></button>').join('')+
-   M.map(p=>'<div class="cz-wm">'+esc(p.title)+'</div>').join('')+
-   (!L.length&&!M.length?'<div class="cz-no" style="text-align:center">–</div>':'')+'</div>'}).join('')+'</div>'}
+   M.map(p=>'<div class="cz-wm">'+esc(p.title)+'</div>').join('')+'</div>'}).join('')+'</div>'}
 
 /* ---------- Month: dots in the grid, the chosen day opens below ---------- */
 function vMonth(){
@@ -74,7 +73,7 @@ function vMonth(){
   const d=addD(start,i),k=ymd(d);
   g+='<button type="button" class="cz-md'+(d.getMonth()!==m?' off':'')+(k===t?' tod':'')+(k===sel?' sel':'')+'" data-act="msel" data-d="'+k+'" aria-label="'+o2(d,{weekday:'long',month:'long',day:'numeric'})+'"><b>'+d.getDate()+'</b>'+dots(evs(k))+'</button>'}
  const L=evs(sel),M=mealHtml(sel);
- return '<div class="cz-mg">'+g+'</div><div class="cz-p"><div class="cz-ph"><h3>'+o2(UI.cur,{weekday:'long',month:'long',day:'numeric'})+'</h3>'+wxChip(sel)+'<button type="button" class="btn" data-act="addEv">+ Add</button></div>'+(L.map(ecard).join('')||(M?'':'<div class="cz-no">Nothing planned</div>'))+M+'</div>'}
+ return '<div class="cz-mg">'+g+'</div><div class="cz-p"><div class="cz-ph"><h3>'+o2(UI.cur,{weekday:'long',month:'long',day:'numeric'})+'</h3>'+wxChip(sel)+'<button type="button" class="btn" data-act="addEv">+ Add</button></div>'+(L.map(ecard).join('')||(M?'':'<div class="cz-no">No events</div>'))+M+'</div>'}
 
 /* ---------- Wall display: big clock, today and the next days, dims at night ---------- */
 function wallView(){
@@ -84,7 +83,7 @@ function wallView(){
  for(let i=0;i<7;i++){
   const d=addD(n,i),k=ymd(d),L=S.events.filter(e=>e.date===k).sort(srt),M=mealHtml(k);
   if(i>0&&!L.length&&!M)continue;
-  days+='<section class="cz-day'+(i===0?' today':'')+'"><div class="cz-dh"><span class="cz-dn">'+d.getDate()+'</span><span class="cz-dl"><b>'+(i===0?'Today':i===1?'Tomorrow':o2(d,{weekday:'long'}))+'</b><small>'+o2(d,{month:'short',day:'numeric'})+'</small></span>'+wxChip(k)+'</div>'+(L.map(ecard).join('')||'<div class="cz-no">Nothing planned</div>')+M+'</section>'}
+  days+='<section class="cz-day'+(i===0?' today':'')+'"><div class="cz-dh"><span class="cz-dn">'+d.getDate()+'</span><span class="cz-dl"><b>'+(i===0?'Today':i===1?'Tomorrow':o2(d,{weekday:'long'}))+'</b><small>'+o2(d,{month:'short',day:'numeric'})+'</small></span>'+wxChip(k)+'</div>'+L.map(ecard).join('')+M+'</section>'}
  return '<div class="cz cz-wall'+(dim?' dim':'')+'"><div class="cz-wt"><div><b>'+n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</b><span>'+o2(n,{weekday:'long',month:'long',day:'numeric'})+'</span></div>'+c+'<button type="button" class="btn" data-act="cwall">Exit</button></div><div class="cz-wdays">'+days+'</div></div>'}
 let wt=0,wl=null;
 async function wake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(wl){await wl.release();wl=null}}catch(e){}}
@@ -145,7 +144,9 @@ const css=[
  '.cz-nv{display:flex;gap:6px}',
  '.cz-s{display:flex;flex-direction:column;gap:12px}',
  '.cz-day{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}',
- '.cz-day.emp{padding:8px 12px;background:transparent;border-style:dashed}',
+ '.cz-day.emp{padding:8px 12px;background:transparent;border-color:transparent}',
+ '.cz-day.emp .cz-dn{width:30px;height:30px;font-size:15px;color:var(--mut)}',
+ '.cz-day.emp .cz-dl b{font-size:14px;font-weight:600;color:var(--mut)}',
  '.cz-dh{display:flex;align-items:center;gap:12px;width:100%}',
  '.cz-dn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}',
  '.cz-day.today .cz-dn{background:var(--acc);color:#fff}',
