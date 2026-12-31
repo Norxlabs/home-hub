@@ -1,14 +1,12 @@
-/* ===== Calendar redesign: Schedule, Day timeline, Week and Month views, person filter, swipe navigation, wall display ===== */
+/* ===== Calendar redesign: Schedule, Day timeline, Week and Month views, swipe navigation, wall display ===== */
 (function(){
 const VIEWS=[['sched','Schedule'],['day','Day'],['week','Week'],['month','Month']];
 let sv='';try{sv=localStorage.getItem('hubCv')||''}catch(e){}
 UI.cv=VIEWS.some(v=>v[0]===sv)?sv:'sched';UI.cpf='all';UI.cn=14;UI.cwall=false;
 const o2=(d,o)=>d.toLocaleDateString(undefined,o);
 const mins=t=>+t.slice(0,2)*60+ +t.slice(3,5);
-/* Hub events belong to whoever last edited them. Events from the shared Google calendar belong to everyone. */
-const pidOf=e=>e.src==='google'?null:(e.by||e.own||null);
 const srt=(a,b)=>(a.time?1:0)-(b.time?1:0)||String(a.time).localeCompare(String(b.time))||String(a.title).localeCompare(String(b.title));
-const evs=k=>S.events.filter(e=>e.date===k&&(UI.cpf==='all'||!pidOf(e)||pidOf(e)===UI.cpf)).sort(srt);
+const evs=k=>S.events.filter(e=>e.date===k).sort(srt);
 const meals=k=>(S.plan||[]).filter(p=>p.date===k).sort((a,b)=>(a.meal==='lunch'?0:1)-(b.meal==='lunch'?0:1));
 const mealHtml=k=>meals(k).map(p=>'<div class="cz-ml"><i>'+esc(p.meal||'meal')+'</i><span>'+esc(p.title)+'</span></div>').join('');
 const wxDay=k=>{try{return W&&W.daily?W.daily.find(d=>d.date===k)||null:null}catch(e){return null}};
@@ -16,12 +14,11 @@ const wxChip=k=>{const d=wxDay(k);return d?'<span class="cz-wx">'+WX(d.code)[0]+
 const dots=L=>{const c=[];L.forEach(e=>{const x=evCol(e);if(!c.includes(x))c.push(x)});return '<span class="cz-dots">'+c.slice(0,3).map(x=>'<i style="--pc:'+x+'"></i>').join('')+'</span>'};
 
 function ecard(e){
- const pid=pidOf(e),pr=pid&&PROF.find(p=>p.id===pid);
  let sub='';
  if(e.s&&e.e&&e.e>e.s){
   const A=Date.parse(e.s+'T12:00:00Z'),i=Math.round((Date.parse(e.date+'T12:00:00Z')-A)/864e5)+1,n=Math.round((Date.parse(e.e+'T12:00:00Z')-A)/864e5)+1;
   sub='Day '+i+' of '+n}
- return '<button type="button" class="cz-ec" style="--pc:'+evCol(e)+'" data-act="editEv" data-id="'+esc(e.id)+'"><i></i><span class="cz-et">'+fmtT(e.time)+'</span><span class="cz-em"><b>'+esc(e.title)+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span>'+(pr?'<span class="cz-av" style="background:'+pcol(pid)+'">'+esc(initial(pr.name))+'</span>':'')+'</button>'}
+ return '<button type="button" class="cz-ec" style="--pc:'+evCol(e)+'" data-act="editEv" data-id="'+esc(e.id)+'"><i></i><span class="cz-et">'+fmtT(e.time)+'</span><span class="cz-em"><b>'+esc(e.title)+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></button>'}
 
 /* ---------- Schedule: one row per day, starting from the chosen date ---------- */
 function vSched(){
@@ -94,13 +91,11 @@ function wallTick(){
 /* ---------- Page ---------- */
 viewCal=function(){
  if(UI.cwall)return wallView();
- if(UI.cpf!=='all'&&!PROF.some(p=>p.id===UI.cpf))UI.cpf='all';
  const title=UI.cv==='day'?o2(UI.cur,{weekday:'long',month:'long',day:'numeric'}):calTitle();
  const seg=VIEWS.map(([k,t])=>'<button type="button" class="'+(UI.cv===k?'on':'')+'" data-act="cv" data-id="'+k+'">'+t+'</button>').join('');
- const chips=PROF.length>1?'<div class="cz-chips">'+[['all','Everyone']].concat(PROF.map(p=>[p.id,p.name])).map(([id,n])=>'<button type="button" class="cz-ch'+(UI.cpf===id?' on':'')+'" data-act="cpf" data-id="'+esc(id)+'">'+(id==='all'?'':'<i style="background:'+pcol(id)+'"></i>')+esc(n)+'</button>').join('')+'</div>':'<span></span>';
  const body=UI.cv==='day'?vDay():UI.cv==='week'?vWeek():UI.cv==='month'?vMonth():vSched();
  return '<div class="cz"><div class="hd"><h1><button type="button" class="ttl2" data-act="goto" aria-label="Pick a month or date">'+esc(title)+' ▾</button></h1><button class="btn sq" data-act="search" aria-label="Search events">🔍</button><button class="btn p" data-act="addEv">+ Event</button></div>'+
-  '<div class="cz-seg">'+seg+'</div><div class="cz-row">'+chips+'<div class="cz-nv"><button class="btn sq" data-act="cnav" data-n="-1" aria-label="Previous">‹</button><button class="btn" data-act="today">Today</button><button class="btn sq" data-act="cnav" data-n="1" aria-label="Next">›</button></div></div>'+
+  '<div class="cz-seg">'+seg+'</div><div class="cz-row"><div class="cz-nv"><button class="btn sq" data-act="cnav" data-n="-1" aria-label="Previous">‹</button><button class="btn" data-act="today">Today</button><button class="btn sq" data-act="cnav" data-n="1" aria-label="Next">›</button></div></div>'+
   body+'<div class="cz-foot"><button class="btn" data-act="cwall">Wall display</button></div></div>'};
 
 function cnav(n){
@@ -113,7 +108,6 @@ document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act,id=b.dataset.id;
  if(a==='cv'){try{localStorage.setItem('hubCv',id)}catch(x){}}
- else if(a==='cpf'){UI.cpf=id;render()}
  else if(a==='cmore'){UI.cn+=14;render()}
  else if(a==='cnav')cnav(+b.dataset.n)
  else if(a==='cgo'||a==='msel'){const m=UI.cur.getMonth();setCur(new Date(b.dataset.d+'T12:00'));render();if(UI.cur.getMonth()!==m)sync()}
@@ -136,11 +130,7 @@ const css=[
  '.cz-seg{display:flex;background:var(--line);border-radius:12px;padding:3px;gap:2px}',
  '.cz-seg button{flex:1;min-height:40px;border-radius:10px;font-weight:600;color:var(--mut);text-align:center}',
  '.cz-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}',
- '.cz-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0 12px}',
- '.cz-chips{display:flex;gap:8px;flex-wrap:wrap}',
- '.cz-ch{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:600}',
- '.cz-ch i{width:12px;height:12px;border-radius:50%}',
- '.cz-ch.on{background:var(--acc);border-color:var(--acc);color:#fff}',
+ '.cz-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin:10px 0 12px}',
  '.cz-nv{display:flex;gap:6px}',
  '.cz-s{display:flex;flex-direction:column;gap:12px}',
  '.cz-day{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}',
@@ -159,7 +149,7 @@ const css=[
  '.cz-et{width:68px;flex:none;font-size:13px;color:var(--mut);font-weight:600;line-height:1.2}',
  '.cz-em{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}',
  '.cz-em b{font-weight:600;font-size:16px}.cz-em small{color:var(--mut);font-size:13px}',
- '.cz-av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#1c2b36;flex:none}',
+ '.cz-av{display:none!important}',
  '.cz-ml{display:flex;gap:8px;align-items:baseline;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,var(--card));font-size:14px}',
  '.cz-ml i{font-style:normal;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}',
  '.cz-ws{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}',
