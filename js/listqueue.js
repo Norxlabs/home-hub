@@ -1,7 +1,7 @@
 /* ===== Lists: checking an item applies at once and saves in the background (batched, retried, kept on this phone until it goes through) ===== */
 (function(){
 const KEY='hubQ1';
-let Q={},busy=false,fails=0,tmr=0,pt=0,since=0,pill=null;
+let Q={},busy=false,fails=0,tmr=0,pt=0,rr=0,since=0,pill=null;
 try{Q=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){Q={}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Q))}catch(e){}};
 const n=()=>Object.keys(Q).length;
@@ -36,12 +36,13 @@ async function drain(){
  if(n()&&!fails)drain();
  else if(!n()){try{await sync()}catch(e){}}}
 
-/* Tapping a circle changes the list on screen right away */
+/* Tapping a circle changes the list at once. The screen is redrawn once, shortly after the last tap, so quick taps never get lost. */
 sbApi.toggleItem=async function(l,i){
  i.done=!i.done;
  Q[i.id]=i.done;save();ui();
- render();
- clearTimeout(tmr);drain()};
+ clearTimeout(rr);
+ if(UI.tab==='lists')rr=setTimeout(render,260);else render();
+ clearTimeout(tmr);tmr=setTimeout(drain,400)};
 
 /* A reload from the server must not undo a change that has not been saved yet */
 const _l=sbApi.load;

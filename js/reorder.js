@@ -97,7 +97,7 @@ document.addEventListener('pointermove',e=>{
  const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
  if(!SW.on){
   if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){SW=null;return}
-  if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2)return;
+  if(Math.abs(dx)<16||Math.abs(dx)<Math.abs(dy)*1.5)return;
   SW.on=true;try{SW.el.setPointerCapture(e.pointerId)}catch(x){}}
  e.preventDefault();
  const w=SW.el.offsetWidth,x=Math.min(0,Math.max(-w,SW.base+dx));
@@ -105,7 +105,7 @@ document.addEventListener('pointermove',e=>{
 function swEnd(e){
  if(!SW||e.pointerId!==SW.id)return;
  const s=SW;SW=null;if(!s.on)return;
- swiped=Date.now();
+ if(Math.abs(s.dx-s.base)>14)swiped=Date.now();
  try{s.el.releasePointerCapture(e.pointerId)}catch(x){}
  const w=s.el.offsetWidth,x=s.dx;
  if(e.type==='pointercancel'){closeRow(s.el);return}
@@ -142,15 +142,13 @@ function editRow(b){
   else if(e.key==='Escape'){inp.value=it.text;inp.blur()}})}
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-act=tog]');if(!b)return;
- if(b.dataset.go){delete b.dataset.go;return}
  e.stopImmediatePropagation();e.preventDefault();
  if(!e.target.closest('.ck')){editRow(b);return}
- if(b.dataset.pend)return;
- b.dataset.pend='1';
  const on=!b.classList.contains('done');
  b.classList.toggle('tick',on);b.classList.toggle('done',on);
  b.setAttribute('aria-checked',String(on));
- setTimeout(()=>{delete b.dataset.pend;b.dataset.go='1';b.click()},220)},true);
+ const l=S.lists.find(x=>x.id===UI.list),it=l&&l.items.find(i=>i.id===b.dataset.id);
+ if(it)run(()=>api.toggleItem(l,it))},true);
 
 /* Checked items stay tucked away until you open the Checked row. */
 document.addEventListener('click',e=>{
