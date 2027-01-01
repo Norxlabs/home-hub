@@ -168,20 +168,20 @@ function paint(scroll){
  if(why)why.textContent=busy?'Ask AI is still working on your last message. You can send again when it finishes.':'';
  if(scroll)aim.scrollTop=aim.scrollHeight}
 function fit(){
- const p=document.getElementById('aip');if(!p)return;
+ const p=document.getElementById('aipanel');if(!p)return;
  const v=window.visualViewport;
  if(v){p.style.height=v.height+'px';p.style.top=v.offsetTop+'px'}}
 if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit)}
 function openAI(q){
  if(!ok()){toast('Sign in to use this');return}
- if(!document.getElementById('aip')){
+ if(!document.getElementById('aipanel')){
   const p=document.createElement('div');
-  p.id='aip';p.setAttribute('role','dialog');p.setAttribute('aria-label','Ask AI');
+  p.id='aipanel';p.setAttribute('role','dialog');p.setAttribute('aria-label','Ask AI');
   p.innerHTML='<div class="aih" id="aih"></div><div class="aim" id="aim"></div><div class="aiq" id="aiq"></div><div class="aiw" id="aiw" role="status" aria-live="polite"></div><div class="aif"><input id="aii" placeholder="Ask or tell me what to do" enterkeyhint="send" autocomplete="off"><button type="button" class="btn p" id="ais" data-act="aisend">Send</button></div>';
   document.body.appendChild(p);fit()}
  askClr=false;
  (loaded?Promise.resolve():load()).then(()=>{paint(true);if(q)send(q)})}
-function closeAI(){const p=document.getElementById('aip');if(p)p.remove()}
+function closeAI(){const p=document.getElementById('aipanel');if(p)p.remove()}
 
 /* ---------- Open a list from the panel or from the "items added" message ---------- */
 function goList(id){
@@ -237,13 +237,13 @@ document.addEventListener('click',e=>{
  else if(a==='aido')doIt(+b.dataset.i)
  else if(a==='aiskip'){const m=MSGS[+b.dataset.i];if(m){m.state='skipped';paint()}}},true);
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&document.getElementById('aip')){closeAI();return}
- if(e.key==='Enter'&&e.target&&e.target.id==='aii'){e.preventDefault();const b=document.querySelector('#aip [data-act=aisend]');if(b&&!b.disabled)b.click()}});
+ if(e.key==='Escape'&&document.getElementById('aipanel')){closeAI();return}
+ if(e.key==='Enter'&&e.target&&e.target.id==='aii'){e.preventDefault();const b=document.querySelector('#aipanel [data-act=aisend]');if(b&&!b.disabled)b.click()}});
 
 const css=[
  '.aib{width:44px;height:44px;border-radius:50%;flex:none;margin-left:auto;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--acc);cursor:pointer}',
  '.aib+.av{margin-left:8px}',
- '#aip{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:40;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);box-sizing:border-box}',
+ '#aipanel{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:40;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);box-sizing:border-box}',
  '.aih{display:flex;align-items:center;gap:8px;min-height:56px;flex:none}',
  '.aih b{flex:1;font-size:20px}',
  '.aim{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:2px}',

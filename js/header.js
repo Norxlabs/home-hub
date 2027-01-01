@@ -37,7 +37,7 @@ const css=[
  '#main{padding-top:calc(env(safe-area-inset-top,0px) + 14px)!important}',
  '@media(max-width:700px){#main{padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important}#rail{padding-top:4px!important}}',
  '@media(min-width:701px) and (min-height:521px){#rail{padding-top:calc(env(safe-area-inset-top,0px) + 16px)!important}}',
- '#aip{padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important}',
+ '#aipanel{padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important}',
  '.cz-wall{padding-top:calc(env(safe-area-inset-top,0px) + 20px)!important}',
  /* A solid strip behind the status bar, so scrolling content does not show through blurred */
  'body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:8;pointer-events:none}'
